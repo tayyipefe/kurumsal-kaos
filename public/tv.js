@@ -1,7 +1,7 @@
 /* TV / computer screen: shows the shared game, never anyone's secrets. */
 (function () {
   'use strict';
-  const { avatar, host, money, esc, ITEM_ICON, ITEM_NAME, ACTION, COLOR } = window.KK;
+  const { avatar, host, money, esc, ITEM_ICON, ITEM_NAME, ACTION, COLOR, planHtml, guideHtml, newsHtml, roundLabel } = window.KK;
   const $ = (id) => document.getElementById(id);
   const stage = $('stage');
 
@@ -124,7 +124,7 @@
     else if (S.phase === 'gameOver') title = 'Mesai bitti!';
     else if (S.round) {
       title = `${S.round.icon} ${S.round.title}`;
-      sub = `Bölüm ${S.round.index}/${S.round.total}`;
+      sub = roundLabel(S.round, S.plan);
     }
     $('tTitle').textContent = title;
     $('tSub').textContent = sub;
@@ -262,7 +262,10 @@
             </div>
           </div>
         </div>
-        <div class="slots" id="slots"></div>
+        <div class="lobby-right">
+          <div class="slots" id="slots"></div>
+          <div class="card lobby-plan"><div class="lp-lbl">Bu akşamın programı</div>${planHtml(S.plan)}<div class="lp-note">Bölümlerde prim (₺) topla, finalde merdiveni ilk sen tırman: Genel Müdür ol!</div></div>
+        </div>
       </div>`);
     stage.appendChild(el);
     return {
@@ -305,12 +308,19 @@
   // ---------------- intro ----------------
   function buildIntro() {
     const el = h(`
-      <div class="center">
+      <div class="intro2">
         <div class="host-wrap" style="align-items:center">
-          <div style="transform:scale(1.6);margin-right:3rem">${host()}</div>
-          <div class="intro-lines">${S.intro.map((l, i) => `<div class="bubble" style="animation-delay:${i * 1.6}s">${esc(l)}</div>`).join('')}</div>
+          <div style="margin:0 1rem 0 0">${host()}</div>
+          <div class="intro-lines">${S.intro.map((l, i) => `<div class="bubble" style="animation-delay:${i * 1.8}s">${esc(l)}</div>`).join('')}</div>
         </div>
-        <div id="ready"></div>
+        <div class="intro-bottom">
+          <div class="card intro-plan" style="animation-delay:${S.intro.length * 1.8}s">
+            <h3>Bu akşamın programı</h3>
+            ${planHtml(S.plan)}
+            <div class="plan-note">Bölümlerde <b>prim (₺)</b> topla <span>→</span> finalde her 250₺ = <b>1 basamak</b> önden başla <span>→</span> 🪑 <b>Genel Müdür</b> ol!</div>
+          </div>
+          <div id="ready"></div>
+        </div>
       </div>`);
     stage.appendChild(el);
     return {
@@ -324,26 +334,30 @@
   function buildRoundIntro() {
     const r = S.round;
     const steps = S.final
-      ? `<div class="start-steps">${S.players
-          .map((p) => `<div class="ss">${avatar(p.charId)}${esc(p.name)}: ${S.final.startSteps[p.id]}. basamak</div>`)
+      ? `<div class="card start-steps"><h3>Finale başlangıç basamağın</h3>${S.players
+          .map((p) => `<div class="ss">${avatar(p.charId)}<span>${esc(p.name)}</span><b>${S.final.startSteps[p.id]}. basamak</b></div>`)
           .join('')}</div>`
       : '';
     const el = h(`
       <div class="round-intro">
-        <div class="center">
-          <div class="badge pop">${r.icon}</div>
-          <div class="num">${r.scored ? `Görev ${r.index}` : r.key === 'final' ? 'Büyük final' : 'Ara mola'}</div>
-          <h2>${esc(r.title)}</h2>
-          ${r.mult > 1 ? `<div class="stamp" style="margin-top:1rem">Ödüller ×${r.mult}</div>` : ''}
-        </div>
-        <div>
-          <div class="card memo">
-            <h3>📋 Köpüklü'den iç yazışma</h3>
-            <ol>${r.rules.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
+        <div class="ri-plan">${planHtml(S.plan)}</div>
+        <div class="ri-body">
+          <div class="ri-left">
+            <div class="badge pop">${r.icon}</div>
+            <div class="num">${roundLabel(r, S.plan)}</div>
+            <h2>${esc(r.title)}</h2>
+            ${r.mult > 1 ? `<div class="stamp" style="margin-top:1rem">Ödüller ×${r.mult}</div>` : ''}
+            ${newsHtml(r.news)}
+            ${r.hasTasks ? '<div class="postit secret-hint">🤫 Herkesin telefonuna gizli görevi geldi. Kimseye gösterme!</div>' : ''}
             ${steps}
           </div>
-          ${r.scored ? '<div class="postit secret-hint">🤫 Gizli görevin telefonunda! Kimseye gösterme.</div>' : ''}
-          <div id="ready"></div>
+          <div class="ri-right">
+            <div class="card memo">
+              <h3>Nasıl oynanır?</h3>
+              ${guideHtml(r)}
+            </div>
+            <div id="ready"></div>
+          </div>
         </div>
       </div>`);
     stage.appendChild(el);
@@ -379,7 +393,11 @@
         const head = $('kHead');
         head.classList.toggle('go', g.sub === 'pour');
         head.textContent =
-          g.sub === 'ready' ? `Bardak ${g.cup}/${g.cups} — hazır ol…` : g.sub === 'pour' ? 'DÖK! ☕ Basılı tut, çizgide bırak!' : `Bardak ${g.cup} sonuçları`;
+          g.sub === 'ready'
+            ? `Bardak ${g.cup}/${g.cups}: hazır ol, kırmızı çizgiye bak…`
+            : g.sub === 'pour'
+              ? 'ŞİMDİ! ☕ Basılı tut, çizgide bırak!'
+              : `Bardak ${g.cup}: çizgiye en yakın en çok puanı alır`;
         for (const gp of g.players) {
           const col = cols.get(gp.id);
           if (!col) continue;
@@ -415,9 +433,9 @@
       update(s) {
         const g = s.game;
         if (g.sub === 'decide') {
-          $('bSub').textContent = 'Herkes gizlice ne kadar istediğini yazıyor. Pazarlık ve rüşvet serbest!';
-          $('vault').innerHTML = '<div class="limit" style="left:calc(90.9% - .2rem)"><span>Bütçe sınırı</span></div>';
-          $('vscale').innerHTML = `<span>0₺</span><span>${money(g.pool)}</span>`;
+          $('bSub').textContent = `Herkes telefonundan gizlice ne kadar prim istediğini seçiyor. Toplam ${money(g.pool)}'yi geçerse bütçe patlar!`;
+          $('vault').innerHTML = `<div class="limit" style="left:calc(90.9% - .2rem)"><span>Sınır: ${money(g.pool)}</span></div>`;
+          $('vscale').innerHTML = '<span>0₺</span><span></span>';
           $('bBottom').innerHTML = `<div class="locks">${S.players
             .map((p) => {
               const locked = g.locked.includes(p.id);
@@ -470,7 +488,7 @@
         <div class="side">
           <div><span class="gavel">🔨</span></div>
           <div class="count" id="aCount"></div>
-          <div class="muted" style="font-size:1.4rem;font-weight:700">Teklifler telefonlardan gizlice veriliyor. Kim ne verdi, kimse görmeyecek.</div>
+          <div class="muted" style="font-size:1.4rem;font-weight:700">Herkes telefonundan gizli teklif veriyor ya da PAS diyor. En yüksek teklifi veren eşyayı alır, parası priminden düşer. Kim ne verdi, kimse görmeyecek.</div>
           <div class="card hist" id="aHist"></div>
         </div>
       </div>`);
@@ -504,7 +522,7 @@
 
   // ---------------- asansör ----------------
   function buildAsansor() {
-    const el = h(`<div class="asansor"><canvas id="aCan"></canvas><div class="overlay"><div class="count" id="aOver"></div></div></div>`);
+    const el = h(`<div class="asansor"><canvas id="aCan"></canvas><div class="overlay"><div class="count" id="aOver"></div></div><div class="a-hint" id="aHint">◀ ▶ basılı tut: yürü · 💥 OMUZ AT: yanındakini it · Kenardan düşme!</div></div>`);
     stage.appendChild(el);
     const can = $('aCan');
     const ctx = can.getContext('2d');
@@ -669,6 +687,7 @@
           }, 200);
         } else if (sub === 'fight') {
           over.textContent = '';
+          $('aHint').classList.add('small');
         } else {
           const alive = S.players.filter((p) => bodies.get(p.id) && bodies.get(p.id).alive);
           over.style.fontSize = '6rem';
@@ -728,7 +747,9 @@
             `<div class="waiting">${S.players
               .map((p) => `<div class="w${g.chosen.includes(p.id) ? ' on' : ''}">${avatar(p.charId)}${esc(p.name)}<br>${g.chosen.includes(p.id) ? '✔' : '🤔'}</div>`)
               .join('')}</div>` +
-            '<div class="card memo" style="font-size:1.2rem;font-weight:600;padding:1rem 1.4rem">💼 Çalış +2 · 🍰 Yağcılık 150₺ +4 · 🕳️ Kuyu Kaz rakibe −3 · 🛡️ Savun +1 ve kuyu geri teper</div>';
+            `<div class="card memo moves-card">${(S.round && S.round.guide && S.round.guide.moves ? S.round.guide.moves : [])
+              .map(([ic, n, d]) => `<div class="g-move"><span class="g-ic">${ic}</span><b>${esc(n)}</b><span>${esc(d)}</span></div>`)
+              .join('')}</div>`;
         } else {
           side.innerHTML = `<h2>Tur ${g.turn} — hamleler açıldı!</h2><div class="moves">${g.reveal
             .map((r, i) => moveHtml(r, i))
@@ -774,6 +795,13 @@
   };
 
   // ---------------- results ----------------
+  function nextHtml() {
+    const n = S.next;
+    if (!n) return '';
+    const fin = n.key === 'final' ? '' : '<span class="muted"> · Primin finalde seni öne geçirir: her 250₺ = 1 basamak.</span>';
+    return `<div class="next-up">Sıradaki: <b>${n.icon} ${esc(n.title)}</b>${fin}</div>`;
+  }
+
   function buildResults() {
     const res = S.results;
     if (res.kind === 'auction') {
@@ -789,6 +817,7 @@
                 `<div class="p">${x.price ? money(x.price) : 'Satılmadı'}</div><div class="muted">${x.price ? 'Alan: ???' : ''}</div></div>`
             )
             .join('')}</div>
+          ${nextHtml()}
           <div id="ready"></div>
         </div>`)
       );
@@ -798,7 +827,7 @@
     const rows = res.rows
       .map((r, i) => {
         const t = r.task;
-        let task = '<span class="muted">—</span>';
+        let task = '';
         if (t) {
           const label = t.offer ? "Köpüklü'nün gizli teklifi" : 'Gizli görev';
           const verdict = t.offer && t.accepted !== true
@@ -808,7 +837,7 @@
               : '<span class="fail">✘ Başaramadı</span>';
           task = `<b>${label}</b>${esc(t.text)} ${verdict}`;
         }
-        if (r.bet) task += `<br><b>Dedikoducu bahsi</b>${esc(nameOf(r.bet))} kazanır dedi: ${r.betReward ? `<span class="done">✔ +${money(r.betReward)}</span>` : '<span class="fail">✘</span>'}`;
+        if (r.bet) task += `${task ? '<br>' : ''}<b>Dedikoducu bahsi</b>${esc(nameOf(r.bet))} kazanır dedi: ${r.betReward ? `<span class="done">✔ +${money(r.betReward)}</span>` : '<span class="fail">✘</span>'}`;
         return (
           `<div class="card row" style="animation-delay:${i * 0.35}s"><div class="pos">${medal(r.pos)}</div>${avatar(charOf(r.id), { mood: r.pos === res.rows.length && res.rows.length > 1 ? 'sad' : '' })}` +
           `<div class="nm">${esc(nameOf(r.id))}</div><div class="prize${r.prize < 0 ? ' neg' : ''}">${r.prize > 0 ? '+' : ''}${money(r.prize)}</div>` +
@@ -817,7 +846,7 @@
       })
       .join('');
     stage.appendChild(
-      h(`<div class="results"><h2>${esc(res.title)} — sonuçlar</h2>${res.headline ? `<div class="headline">${esc(res.headline)}</div>` : ''}<div class="rows">${rows}</div><div id="ready"></div></div>`)
+      h(`<div class="results"><h2>${esc(res.title)} — sonuçlar</h2>${res.headline ? `<div class="headline">${esc(res.headline)}</div>` : ''}<div class="rows">${rows}</div>${nextHtml()}<div id="ready"></div></div>`)
     );
     return { update() { $('ready').innerHTML = readyRow(); } };
   }

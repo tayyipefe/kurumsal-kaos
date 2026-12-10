@@ -12,6 +12,7 @@ const MAX_REQUEST = 500;
 const FINE = 100;
 const BRIBE_AMOUNTS = [50, 100];
 const MAX_BRIBES = 3;
+const POOL_PER_PLAYER = 250;
 
 class Butce {
   constructor(room, round) {
@@ -20,7 +21,7 @@ class Butce {
     this.sub = 'decide';
     this.endsAt = 0;
     this.timer = null;
-    this.pool = 250 * room.players.length;
+    this.pool = POOL_PER_PLAYER * room.players.length;
     this.req = new Map(room.players.map((p) => [p.id, { value: 0, locked: false }]));
     this.inbox = new Map(room.players.map((p) => [p.id, []]));
     this.bribesLeft = new Map(room.players.map((p) => [p.id, MAX_BRIBES]));
@@ -161,12 +162,24 @@ module.exports = {
   gossip: false,
   aliveSabotage: false,
   mult: 1,
-  rules: [
-    'Bütçe kısıldı! Herkes gizlice ne kadar prim istediğini yazar (0-500₺).',
-    'Toplam istek bütçeyi AŞMAZSA herkes istediğini alır.',
-    'Aşarsa bütçe PATLAR: en çok isteyen hiçbir şey alamaz, 100₺ ceza öder; diğerleri isteğinin yarısını alır.',
-    'Süre bitene kadar birbirinize gizlice rüşvet atabilirsiniz. TV kimin kime verdiğini göstermez.',
-    'Konuşmak serbest. Yalan söylemek de. 😏',
-  ],
+  short: 'Bütçe',
+  // Prizes come from the requests, not from the ranking.
+  ownGains: true,
+  guide: (room) => {
+    const pool = (POOL_PER_PLAYER * room.players.length).toLocaleString('tr-TR');
+    return {
+      goal: 'Ortak bütçeden prim kap, ama bütçeyi patlatma.',
+      steps: [
+        ['✍️', `Telefondan ne kadar prim istediğini seç (0–${MAX_REQUEST}₺) ve GİZLİCE GÖNDER'e bas.`],
+        ['✅', `İstekler toplanır. Toplam ${pool}₺'yi geçmezse herkes istediğini alır.`],
+        ['💥', `Toplam ${pool}₺'yi geçerse bütçe patlar: en çok isteyen 100₺ ceza öder, diğerleri isteğinin yarısını alır.`],
+      ],
+      win: 'Bu bölümde sıralama ödülü yok: bütçeden ne alırsan primine o eklenir.',
+      extra: [
+        'İstersen bir rakibine gizlice 50₺ ya da 100₺ rüşvet gönderirsin ("Az iste!" gibi bir notla). TV kimin verdiğini göstermez.',
+        'Konuşmak, pazarlık etmek, yalan söylemek serbest. 😏',
+      ],
+    };
+  },
   create: (room, round) => new Butce(room, round),
 };

@@ -66,6 +66,20 @@ const ITEMS = [
 
 const BRIBE_MESSAGES = ['Az iste!', 'Çok iste!', 'Bana iyilik yap.', 'Aramızda kalsın 🤫'];
 
+// Shown once, in the first round that has secret tasks, so the twist is not a surprise.
+const NEW_TASK_CARDS = [
+  {
+    icon: '🤫',
+    title: 'YENİ: Gizli görev',
+    text: 'Bundan sonra her bölümde telefonuna yalnızca senin gördüğün bir görev gelir. Başarırsan ek prim alırsın. Kimseye gösterme!',
+  },
+  {
+    icon: '🤝',
+    title: "YENİ: Köpüklü'nün teklifi",
+    text: 'Parası en çok olana görev yerine gizli bir teklif gelir: bu bölümde bilerek kaybet, para senin. Kabul edip etmemek ona kalmış.',
+  },
+];
+
 module.exports = {
   CHARACTERS,
   HOST_NAME,
@@ -75,4 +89,5 @@ module.exports = {
   OFFER,
   ITEMS,
   BRIBE_MESSAGES,
+  NEW_TASK_CARDS,
 };

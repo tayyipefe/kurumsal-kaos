@@ -155,12 +155,20 @@ test('four phones play a whole game end to end', { timeout: 90000 }, async () =>
     phones[0].send({ t: 'start' });
     await tv.waitFor((c) => c.state.phase === 'intro', 3000, 'intro');
 
-    // Secret tasks reach only their owner.
+    assert.equal(tv.state.intro.length, 5, 'the intro explains the evening');
+    assert.ok(tv.state.plan.every((s) => s.state === 'next'));
+
+    // Bölüm 1 only teaches the basics: a how-to card and the prizes, no secret tasks yet.
     await tv.waitFor((c) => c.state.phase === 'roundIntro' && c.state.round.key === 'kahve', 5000, 'kahve intro');
-    await Promise.all(phones.map((p) => p.waitFor((c) => c.view.screen === 'roundIntro' && c.view.task, 3000, 'task')));
-    const taskTexts = phones.map((p) => p.view.task.text);
-    const roomObj = game.rooms.get(room.code);
-    phones.forEach((p, i) => assert.equal(roomObj.round.tasks.get(ids[i]).text, taskTexts[i]));
+    const kahveInfo = tv.state.round;
+    assert.equal(kahveInfo.guide.steps.length, 3);
+    assert.deepEqual(kahveInfo.prizes, [300, 200, 100, 50]);
+    assert.equal(kahveInfo.hasTasks, false);
+    assert.deepEqual(kahveInfo.news, []);
+    assert.deepEqual(tv.state.plan.map((s) => s.state), ['now', 'next', 'next', 'next', 'next']);
+    await Promise.all(phones.map((p) => p.waitFor((c) => c.view.screen === 'roundIntro', 3000, 'kahve intro on phone')));
+    assert.ok(phones.every((p) => !p.view.task), 'no secret task in the first round');
+    assert.ok(phones.every((p) => p.view.help && p.view.help.guide.goal), 'the help button has the rules');
 
     // Kahve: bot 2 pours far too long and must overflow and turn gossip.
     await tv.waitFor((c) => c.state.phase === 'play' && c.state.game && c.state.game.key === 'kahve', 5000, 'kahve play');
@@ -168,16 +176,32 @@ test('four phones play a whole game end to end', { timeout: 90000 }, async () =>
     await tv.waitFor((c) => c.state.phase === 'results' && c.state.results.key === 'kahve', 15000, 'kahve results');
     const kahveRows = tv.state.results.rows;
     assert.equal(kahveRows.find((r) => r.id === ids[1]).pos, 4, 'overflowing player is last');
-    assert.ok(kahveRows.every((r) => r.task && typeof r.task.done === 'boolean'), 'tasks revealed at results');
+    assert.ok(kahveRows.every((r) => r.task === null), 'no tasks in the first round');
     assert.ok(phones.some((p) => p.lastMsg('splash')), 'someone got coffee splashed');
+    assert.equal(tv.state.next.key, 'butce', 'the results say what comes next');
+    const isKahveRes = (m) => m.t === 'view' && m.v.screen === 'results' && m.v.roundNo === 1;
+    await phones[0].waitFor((c) => c.msgs.some(isKahveRes), 3000, 'kahve results on phone');
+    const kahveRes = phones[0].msgs.find(isKahveRes).v;
+    assert.ok(kahveRes.finalPreview && kahveRes.next.key === 'butce', 'each phone sees what comes next and what its money is worth');
 
-    // Nothing secret leaked to the TV before the results.
-    const tvBeforeResults = tv.raw.filter((m) => m.phase === 'roundIntro' || m.phase === 'play').map((m) => m.text);
-    for (const t of taskTexts) assert.ok(!tvBeforeResults.some((x) => x.includes(t)), `task leaked to TV: ${t}`);
+    // Bölüm 2 brings secret tasks, announced once on the TV; each task reaches only its owner.
+    await tv.waitFor((c) => c.state.phase === 'roundIntro' && c.state.round.key === 'butce', 20000, 'butce intro');
+    assert.equal(tv.state.round.news.length, 2, 'the new twist is announced');
+    assert.equal(tv.state.round.prizes, null, 'bütçe pays the requests, not the places');
+    assert.match(tv.state.round.guide.steps[1][1], /1\.000₺/);
+    await Promise.all(phones.map((p) => p.waitFor((c) => c.view.screen === 'roundIntro' && c.view.task, 3000, 'task')));
+    const taskTexts = phones.map((p) => p.view.task.text);
+    const roomObj = game.rooms.get(room.code);
+    phones.forEach((p, i) => assert.equal(roomObj.round.tasks.get(ids[i]).text, taskTexts[i]));
 
     // Bütçe: total 1250 > 1000 so it explodes and the greediest is fined.
     await tv.waitFor((c) => c.state.phase === 'results' && c.state.results.key === 'butce', 20000, 'butce results');
     const butce = tv.state.results;
+    assert.ok(butce.rows.every((r) => r.task && typeof r.task.done === 'boolean'), 'tasks revealed at results');
+
+    // Nothing secret leaked to the TV before the results.
+    const tvBeforeResults = tv.raw.filter((m) => m.phase === 'roundIntro' || m.phase === 'play').map((m) => m.text);
+    for (const t of taskTexts) assert.ok(!tvBeforeResults.some((x) => x.includes(t)), `task leaked to TV: ${t}`);
     assert.equal(butce.headline, 'Bütçe patladı!');
     assert.equal(butce.rows.find((r) => r.id === ids[3]).prize, -100);
     assert.equal(butce.rows.find((r) => r.id === ids[0]).prize, 50);

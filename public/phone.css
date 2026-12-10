@@ -115,6 +115,8 @@ label { font-weight: 800; display: block; margin-bottom: 6px; }
 .pad button { font-size: 46px; touch-action: none; border-width: 3px; }
 .pad .shove { grid-column: 1 / -1; font-size: 30px; background: var(--red); color: #fff; border-color: #8f1a26; }
 .pad button.down { background: var(--postit); transform: translateY(3px); }
+.pad button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.pad button small { display: block; font-size: 15px; font-weight: 800; }
 .pad .shove.down { background: #ff6b6b; }
 
 /* gossip / sabotage */
@@ -158,6 +160,44 @@ label { font-weight: 800; display: block; margin-bottom: 6px; }
   position: absolute; top: 12px; left: 12px; right: 12px; text-align: center; background: var(--red); color: #fff;
   font-weight: 900; font-size: 19px; padding: 10px; border-radius: 12px; pointer-events: none;
 }
+
+/* rules button and overlay */
+.helpbtn { width: 34px; height: 34px; padding: 0; border-radius: 50%; font-size: 20px; font-weight: 900; background: var(--postit); border: 2px solid #fff; box-shadow: none; color: var(--ink); flex: none; }
+#help { position: fixed; inset: 0; z-index: 38; background: var(--paper); overflow-y: auto; display: none; }
+#help.show { display: block; }
+#help .help-in { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+#help .help-in > button { position: sticky; bottom: 10px; }
+.sticky { position: sticky; bottom: 10px; z-index: 5; }
+.hint { font-size: 14px; font-weight: 600; }
+
+/* programme strip */
+.plan { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.pl-stop { display: flex; align-items: center; gap: 4px; border: 2px solid var(--ink); border-radius: 20px; padding: 3px 8px; background: var(--card); font-weight: 800; font-size: 13px; }
+.pl-stop .pl-ic { font-size: 15px; }
+.pl-stop.done { opacity: 0.5; background: #e9e2d6; }
+.pl-stop.done .pl-ic { color: var(--green); }
+.pl-stop.now { background: var(--postit); }
+.pl-arrow { font-weight: 900; color: var(--ink-soft); font-size: 13px; }
+
+/* how-to card */
+.guide { display: flex; flex-direction: column; gap: 10px; }
+.g-goal { display: flex; gap: 6px; font-size: 19px; font-weight: 900; line-height: 1.25; }
+.g-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.g-steps li { display: flex; align-items: center; gap: 8px; font-weight: 700; line-height: 1.3; }
+.g-no { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 900; }
+.g-ic { flex: none; font-size: 24px; width: 30px; text-align: center; }
+.g-moves { display: flex; flex-direction: column; gap: 6px; }
+.g-move { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; background: var(--paper); border-radius: 10px; padding: 6px 8px; font-size: 15px; font-weight: 600; }
+.g-move .g-ic { grid-row: span 2; }
+.g-win { display: flex; gap: 6px; font-weight: 800; background: #fff4c2; border-radius: 10px; padding: 8px 10px; line-height: 1.3; }
+.g-prizes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-weight: 800; font-size: 15px; }
+.g-prizes .g-lbl { color: var(--ink-soft); }
+.g-prize { background: var(--ink); color: var(--postit); border-radius: 20px; padding: 2px 9px; }
+.g-extra { margin: 0; padding-left: 18px; font-size: 14.5px; font-weight: 600; color: var(--ink-soft); line-height: 1.35; }
+.g-extra li { margin-bottom: 4px; }
+.newcard { background: var(--red); color: #fff; border-radius: 12px; padding: 12px; box-shadow: var(--shadow); }
+.newcard .nc-t { font-weight: 900; font-size: 17px; }
+.newcard .nc-x { font-weight: 600; font-size: 15px; line-height: 1.35; margin-top: 2px; }
 
 #conn { position: fixed; inset: 0; background: rgba(29, 36, 51, 0.88); color: #fff; display: none; align-items: center; justify-content: center; text-align: center; padding: 30px; font-size: 22px; font-weight: 800; z-index: 40; }
 #conn.show { display: flex; }

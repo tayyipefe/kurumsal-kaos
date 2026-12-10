@@ -142,5 +142,58 @@
     return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   }
 
-  window.KK = { avatar, host, COLOR, NAME, ITEM_ICON, ITEM_NAME, ACTION, money, esc };
+  // The evening's stops: ☕ → 💸 → 🔨 → 🛗 → 🪜, with the current one highlighted.
+  function planHtml(plan) {
+    if (!plan || !plan.length) return '';
+    return `<div class="plan">${plan
+      .map(
+        (s, i) =>
+          `${i ? '<span class="pl-arrow">→</span>' : ''}<span class="pl-stop ${s.state}">` +
+          `<span class="pl-ic">${s.state === 'done' ? '✔' : s.icon}</span><span class="pl-t">${esc(s.title)}</span></span>`
+      )
+      .join('')}</div>`;
+  }
+
+  // How-to card of a round: goal, numbered steps, final moves, how to win, prizes, side notes.
+  function guideHtml(r) {
+    const g = (r && r.guide) || {};
+    let html = '<div class="guide">';
+    if (g.goal) html += `<div class="g-goal"><span>🎯</span><span>${esc(g.goal)}</span></div>`;
+    if (g.steps && g.steps.length) {
+      html += `<ol class="g-steps">${g.steps
+        .map(([ic, t], i) => `<li><span class="g-no">${i + 1}</span><span class="g-ic">${ic}</span><span>${esc(t)}</span></li>`)
+        .join('')}</ol>`;
+    }
+    if (g.moves) {
+      html += `<div class="g-moves">${g.moves
+        .map(([ic, n, d]) => `<div class="g-move"><span class="g-ic">${ic}</span><b>${esc(n)}</b><span>${esc(d)}</span></div>`)
+        .join('')}</div>`;
+    }
+    if (g.win) html += `<div class="g-win"><span>🏆</span><span>${esc(g.win)}</span></div>`;
+    if (r && r.prizes) {
+      const medal = ['🥇', '🥈', '🥉', '4.'];
+      html += `<div class="g-prizes"><span class="g-lbl">Sıra ödülü:</span>${r.prizes
+        .map((p, i) => `<span class="g-prize">${medal[i]} ${money(p)}</span>`)
+        .join('')}</div>`;
+    }
+    if (g.extra && g.extra.length) html += `<ul class="g-extra">${g.extra.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
+    return `${html}</div>`;
+  }
+
+  // "Bölüm 2/4" (the final is not counted, it is announced on its own) or "Büyük final".
+  function roundLabel(r, plan) {
+    if (!r) return '';
+    if (r.key === 'final') return 'Büyük final';
+    const games = (plan || []).filter((s) => s.key !== 'final').length || r.total;
+    return `Bölüm ${r.index}/${games}`;
+  }
+
+  // Cards for a twist that appears for the first time this round.
+  function newsHtml(news) {
+    return (news || [])
+      .map((n) => `<div class="newcard"><div class="nc-t">${n.icon} ${esc(n.title)}</div><div class="nc-x">${esc(n.text)}</div></div>`)
+      .join('');
+  }
+
+  window.KK = { avatar, host, COLOR, NAME, ITEM_ICON, ITEM_NAME, ACTION, money, esc, planHtml, guideHtml, newsHtml, roundLabel };
 })();

@@ -2,7 +2,7 @@
    secrets (task, bribes, bids, items). */
 (function () {
   'use strict';
-  const { avatar, host, money, esc, ITEM_ICON, ITEM_NAME, ACTION } = window.KK;
+  const { avatar, host, money, esc, ITEM_ICON, ITEM_NAME, ACTION, planHtml, guideHtml, newsHtml, roundLabel } = window.KK;
   const $ = (id) => document.getElementById(id);
   const main = $('main');
   const params = new URLSearchParams(location.search);
@@ -174,7 +174,37 @@
     const bag = me.items.length ? `<span class="bag">🎒${me.items.map((i) => ITEM_ICON[i]).join('')}</span>` : '';
     $('hdr').innerHTML =
       `${me.charId ? avatar(me.charId) : '<span style="font-size:30px">❔</span>'}<span class="nm">${esc(me.name)}</span>` +
-      `<span class="grow"></span>${bag}<span class="money">${money(me.money)}</span>`;
+      `<span class="grow"></span>${bag}<span class="money">${money(me.money)}</span>` +
+      '<button class="helpbtn" id="helpBtn" type="button" aria-label="Kurallar">?</button>';
+    $('helpBtn').onclick = openHelp;
+  }
+
+  // ---------------- rules overlay (❓) ----------------
+  const OVERVIEW = {
+    guide: {
+      goal: 'Bölümlerde prim (₺) topla, finalde Genel Müdür ol!',
+      steps: [
+        ['🧑‍💼', "Karakterini seç. İlk katılan kişi OYUNU BAŞLAT'a basar."],
+        ['📖', "Her bölümden önce kurallar TV'de ve burada yazar. Okuyunca HAZIRIM'a bas."],
+        ['📱', "Telefonun kumandandır: burada oynarsın, olanları TV'den izlersin."],
+        ['🪜', 'Finalde primin seni merdivende önden başlatır. Tepeye ilk çıkan kazanır.'],
+      ],
+    },
+  };
+
+  function openHelp() {
+    const box = $('help');
+    const r = V && V.help;
+    box.innerHTML = `<div class="help-in">
+        <h2>${r ? `${r.icon} ${esc(r.title)}` : 'Nasıl oynanır?'}</h2>
+        ${guideHtml(r || OVERVIEW)}
+        ${V && V.plan ? `<h3>Bu akşamın programı</h3>${planHtml(V.plan)}` : ''}
+        <p class="muted" style="font-weight:700">Bölümlerde kazandığın prim finalde işe yarar: her 250₺ = merdivende 1 basamak önden başlama.</p>
+        <button class="primary go" id="helpClose" type="button">ANLADIM ✔</button>
+      </div>`;
+    box.classList.add('show');
+    box.scrollTop = 0;
+    $('helpClose').onclick = () => box.classList.remove('show');
   }
 
   function add(html) {
@@ -192,7 +222,7 @@
     add(
       v.ready
         ? '<button class="primary" disabled style="width:100%">Diğerleri bekleniyor…</button>'
-        : `<button class="primary go" id="rdy" style="width:100%">${label}</button>`
+        : `<button class="primary go sticky" id="rdy" style="width:100%">${label}</button>`
     );
     on('rdy', 'click', () => send({ t: 'ready' }));
   }
@@ -285,22 +315,27 @@
     } else {
       add(`<p class="center muted" style="font-weight:700">Oyunu <b>${esc(hostP ? hostP.name : '')}</b> başlatacak.</p>`);
     }
+    add('<p class="center muted">Kuralları merak edersen sağ üstteki <b>?</b> düğmesine bas.</p>');
   };
 
   SCREENS.info = (v) => {
-    add(`<div class="center" style="width:120px;margin:0 auto">${host()}</div>
+    add(`<div class="center" style="width:110px;margin:0 auto">${host()}</div>
       <h2 class="center">${esc(v.title)}</h2>
-      <div class="card"><ol class="rules">${v.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ol></div>`);
-    readyBtn(v);
+      <div class="card"><ol class="rules">${v.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ol></div>
+      <div class="card"><h3 style="margin-bottom:8px">Bu akşamın programı</h3>${planHtml(v.plan)}</div>`);
+    readyBtn(v, 'ANLADIM, HAZIRIM ✔');
   };
 
   SCREENS.roundIntro = (v) => {
     const r = v.round;
-    add(`<div class="bigicon">${r.icon}</div><h2 class="center">${esc(r.title)}</h2>`);
+    add(`<div class="bigicon">${r.icon}</div>
+      <div class="center muted" style="font-weight:800">${roundLabel(r, v.plan)}</div>
+      <h2 class="center">${esc(r.title)}</h2>`);
+    if (r.news && r.news.length) add(newsHtml(r.news));
     const t = v.task;
     if (t && t.needsAccept) {
       add(`<div class="postit"><div class="lbl">🤫 Köpüklü'den gizli teklif</div><div class="txt">${esc(t.text)}</div>
-        ${t.accepted === null ? '<div class="row" style="margin-top:8px"><button class="go" id="acc">KABUL ET</button><button class="danger" id="rej">REDDET</button></div>' : `<div class="rw">${t.accepted ? 'Kabul ettin. Kimseye söyleme! 🤐' : 'Reddettin. Dürüst çalışan!'}</div>`}</div>`);
+        ${t.accepted === null ? '<p style="font-weight:700;margin-bottom:8px">Kabul edersen bu bölümde bilerek kötü oyna. Son olursan para senin. Reddedersen normal oyna.</p><div class="row"><button class="go" id="acc">KABUL ET</button><button class="danger" id="rej">REDDET</button></div>' : `<div class="rw">${t.accepted ? 'Kabul ettin. Kimseye söyleme! 🤐' : 'Reddettin. Dürüst çalışan!'}</div>`}</div>`);
       on('acc', 'click', () => send({ t: 'offer', accept: true }));
       on('rej', 'click', () => send({ t: 'offer', accept: false }));
     } else if (t) {
@@ -309,8 +344,8 @@
     if (v.startStep !== null && v.startStep !== undefined) {
       add(`<div class="card center"><b>Finale ${v.startStep}. basamaktan başlıyorsun.</b><br><span class="muted">${v.me.items.length ? `Çantanda: ${v.me.items.map((i) => `${ITEM_ICON[i]} ${ITEM_NAME[i]}`).join(', ')}` : 'Çantan boş.'}</span></div>`);
     }
-    add(`<div class="card"><h3>Kurallar</h3><ol class="rules">${r.rules.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>`);
-    readyBtn(v);
+    add(`<div class="card"><h3 style="margin-bottom:8px">Nasıl oynanır?</h3>${guideHtml(r)}</div>`);
+    readyBtn(v, 'OKUDUM, HAZIRIM ✔');
   };
 
   function gossipPanel(g, ui) {
@@ -363,6 +398,7 @@
   SCREENS.kahve = (v0, ui) => {
     add(`<div class="status" id="kStatus"></div><div id="kTask"></div>
       <div class="holdzone" id="kZone"><button class="hold" id="pour">BASILI<br>TUT</button></div>
+      <p class="center muted hint">Kahve TV'deki bardağına akar. Parmağını çekince durur.</p>
       <div id="kPanel"></div>`);
     const pour = $('pour');
     let holding = false;
@@ -402,8 +438,8 @@
       cur = v;
       let status = '';
       if (v.out) status = 'Taşırdın! Elendin. 💥';
-      else if (v.sub === 'ready') status = `Bardak ${v.cup}/${v.cups}: hazır ol, TV'deki çizgiye bak!`;
-      else if (v.sub === 'pour') status = v.done ? "Döktün! TV'ye bak. 👀" : 'ŞİMDİ! Basılı tut, çizgide bırak!';
+      else if (v.sub === 'ready') status = `Bardak ${v.cup}/${v.cups} geliyor… TV'deki kırmızı çizgiye bak!`;
+      else if (v.sub === 'pour') status = v.done ? "Döktün! Puanın TV'de. 👀" : 'ŞİMDİ! Basılı tut, çizgiye gelince bırak!';
       else if (v.sub === 'score') status = v.last ? (v.last.over ? 'Taştı! 💥' : `+${v.last.pts} puan`) : '…';
       $('kStatus').textContent = status;
       $('kTask').innerHTML = v.out ? '' : taskNote(v);
@@ -423,7 +459,7 @@
   // Asansör: left/right hold pads and a shove button.
   SCREENS.asansor = (v0, ui) => {
     add(`<div class="status" id="aStatus"></div>
-      <div class="pad" id="pad"><button class="shove" id="bShove">💥 OMUZ AT!</button><button id="bL">◀</button><button id="bR">▶</button></div>
+      <div class="pad" id="pad"><button class="shove" id="bShove">💥 OMUZ AT!<small>yanındakini it</small></button><button id="bL">◀<small>sola yürü</small></button><button id="bR">▶<small>sağa yürü</small></button></div>
       <div id="aPanel"></div>`);
     const held = [];
     let dir = 0;
@@ -488,8 +524,8 @@
       cur = v;
       let status = '';
       if (v.out) status = 'Düştün! 🫠';
-      else if (v.sub === 'countdown') status = "Hazır ol… TV'ye bak!";
-      else if (v.sub === 'fight') status = `Ayakta kalan: ${v.aliveCount}`;
+      else if (v.sub === 'countdown') status = "Hazır ol! Kendini TV'de bul.";
+      else if (v.sub === 'fight') status = `Kenardan düşme! Ayakta kalan: ${v.aliveCount}`;
       else status = 'Bitti!';
       $('aStatus').textContent = status;
       $('pad').style.display = v.out ? 'none' : '';
@@ -514,7 +550,8 @@
       return;
     }
     const val = ui.value !== undefined ? ui.value : v.value;
-    add(`<h2 class="center">💸 Ortak bütçe: ${money(v.pool)}</h2>`);
+    add(`<h2 class="center">💸 Ortak bütçe: ${money(v.pool)}</h2>
+      <p class="center" style="font-weight:700">Herkesin isteği toplam ${money(v.pool)}'yi geçerse bütçe patlar ve en çok isteyen 100₺ ceza öder.</p>`);
     if (v.locked) {
       add(`<div class="card center"><div class="bigicon">🔒</div><b>İsteğin kilitlendi: ${money(v.value)}</b><p class="muted">Sonuç TV'de açılacak.</p></div>`);
     } else {
@@ -594,7 +631,9 @@
       return;
     }
     const amt = Math.min(maxBid, Math.max(v.minBid, ui.amt || v.minBid));
-    add(`<div class="card"><div class="amount">${money(amt)}</div>
+    add(`<p class="center" style="font-weight:800">Bu eşyayı istiyor musun? Gizli teklif ver ya da PAS de.</p>
+      <p class="center muted">Harcadığın para finalde seni biraz geriden başlatır.</p>
+      <div class="card"><div class="amount">${money(amt)}</div>
       <div class="row"><button id="minus">−50</button><button id="plus">+50</button></div>
       <div class="row" style="margin-top:10px"><button class="small" id="max">Hepsini koy (${money(maxBid)})</button></div>
       <button class="primary" id="bid" style="width:100%;margin-top:12px">🤫 GİZLİ TEKLİF VER</button>
@@ -633,6 +672,7 @@
       add(`<div class="card center"><div class="bigicon">${a.icon}</div><h3>Seçimin: ${a.name}${v.chosen.item ? ` + ${ITEM_ICON[v.chosen.item]}` : ''}</h3><p class="muted">Diğerleri bekleniyor…</p></div>`);
       return;
     }
+    add('<p class="center" style="font-weight:800">Bu tur ne yapacaksın? Birini seç, ONAYLA\'ya bas.</p>');
     const acts = [
       ['work', 'Çalış', '+2 basamak', true],
       ['suck', 'Yağcılık', `${money(v.suckCost)} öde, +4`, v.canSuck],
@@ -706,6 +746,12 @@
     if (v.myItems.length) {
       add(`<div class="postit"><div class="lbl">🎒 Çantan (gizli)</div>${v.myItems.map((i) => `<div style="font-weight:800">${ITEM_ICON[i]} ${ITEM_NAME[i]}</div>`).join('')}</div>`);
     }
+    if (v.finalPreview) {
+      const f = v.finalPreview;
+      const line = f.step > 0 ? `Bu primle finale ${f.step}. basamaktan başlarsın.` : 'Şu an finale en alttan başlarsın.';
+      add(`<div class="card center"><b>${line}</b><div class="muted">Finalde her ${money(f.perStep)} prim = 1 basamak önden başlamak (en çok ${f.maxStart}).</div></div>`);
+    }
+    if (v.next) add(`<p class="center" style="font-weight:800;font-size:19px">Sıradaki: ${v.next.icon} ${esc(v.next.title)}</p>`);
     readyBtn(v, 'DEVAM ▶');
   };
 

@@ -212,12 +212,20 @@ module.exports = {
   gossip: true,
   aliveSabotage: true,
   mult: 1,
-  rules: [
-    'Köpüklü bozuldu, kahveler elle dolacak!',
-    'Telefondaki düğmeye BASILI TUT, kahve akar. Parmağını çekince durur.',
-    "TV'deki kırmızı çizgiye ne kadar yakın durursan o kadar puan. 3 bardak var.",
-    'Taşırırsan elenirsin: dedikoducu olup bahse girersin ve kahve dökersin.',
-    'Herkesin 1 sabotaj hakkı var: rakibin ekranına kahve dök!',
-  ],
+  short: 'Kahve Krizi',
+  // How-to card shown on the TV and the phones before the round (and behind the phone's ❓ button).
+  guide: {
+    goal: 'Bardağını kırmızı çizgiye kadar doldur. Taşırma!',
+    steps: [
+      ['👆', "Telefondaki büyük düğmeye BASILI TUT: TV'deki bardağına kahve akar."],
+      ['✋', 'Kahve kırmızı çizgiye gelince parmağını ÇEK.'],
+      ['💥', 'Çizgiyi geçip bardağı taşıran elenir.'],
+    ],
+    win: 'Çizgiye en yakın duran en çok puanı alır. 3 bardak var, puanı en yüksek olan 1. olur.',
+    extra: [
+      'Herkesin 1 sabotaj hakkı var: bir rakibinin telefonuna kahve dökersin, o da parmağıyla silmek zorunda kalır.',
+      'Elenen oyundan çıkmaz, dedikoducu olur: kimin kazanacağını tahmin eder (bilirse +150₺) ve rakiplere kahve döker.',
+    ],
+  },
   create: (room, round) => new Kahve(room, round),
 };

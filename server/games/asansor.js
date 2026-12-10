@@ -234,11 +234,18 @@ module.exports = {
   gossip: true,
   aliveSabotage: false,
   mult: 1.5,
-  rules: [
-    'Asansör tıklım tıklım ve zemin her saniye daralıyor!',
-    '◀ ▶ düğmelerine basılı tutarak yürü, OMUZ AT ile önündekini it.',
-    'Kenardan düşen elenir. En son ayakta kalan kazanır. Ödüller 1,5 kat!',
-    'Elenenler dedikoducu olur: kazananı tahmin edip bahse girer, ayaktakilerin ekranına kahve döker.',
-  ],
+  short: 'Asansör',
+  guide: {
+    goal: 'Asansörde ayakta kalan son kişi ol.',
+    steps: [
+      ['↔️', 'Telefondaki ◀ ▶ düğmelerine basılı tutarak sağa sola yürü.'],
+      ['💥', 'OMUZ AT düğmesiyle yanındaki rakibini it.'],
+      ['⚠️', 'Zemin gittikçe daralır. Kenardan düşen elenir.'],
+    ],
+    win: 'En son ayakta kalan 1. olur. Bu bölümde ödüller 1,5 kat!',
+    extra: [
+      'Elenen dedikoducu olur: kazananı tahmin eder (bilirse +150₺) ve ayaktakilerin telefonuna kahve döker.',
+    ],
+  },
   create: (room, round) => new Asansor(room, round),
 };

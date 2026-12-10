@@ -19,13 +19,7 @@ const MAX_PLAYERS = 4;
 const MIN_PLAYERS = 2;
 const READY_PHASES = new Set(['intro', 'roundIntro', 'results']);
 const LOBBY_DROP_MS = 120000;
-
-const INTRO_LINES = [
-  'Merhaba çalışanlar! Ben Köpüklü, şirketin kahve makinesi.',
-  'Genel Müdür emekli oldu. Koltuğu bu akşam biriniz kapacak.',
-  'Görevlerde prim kazanın. Prim finalde size basamak kazandırır.',
-  'Telefonunuza gelen GİZLİ görevleri kimseye göstermeyin!',
-];
+const INTRO_MS = 45000;
 
 class Room {
   constructor(code, opts = {}) {
@@ -36,6 +30,8 @@ class Room {
       schedule: DEFAULT_SCHEDULE,
       rng: Math.random,
       joinUrl: '',
+      // Secret tasks start in this scored round (1 = the first), so the first round only teaches the basics.
+      tasksFrom: 2,
       ...given,
     };
     this.rng = this.opts.rng;
@@ -47,6 +43,7 @@ class Room {
     this.phaseTimer = null;
     this.phaseOnEnd = null;
     this.roundIdx = -1;
+    this.scoredNo = 0;
     this.round = null;
     this.game = null;
     this.results = null;
@@ -243,9 +240,10 @@ class Room {
       pl.stats = newStats();
     }
     this.roundIdx = -1;
+    this.scoredNo = 0;
     this.final = null;
     this.results = null;
-    this.setPhase('intro', this.ms(12000), () => this.nextRound());
+    this.setPhase('intro', this.ms(INTRO_MS), () => this.nextRound());
   }
 
   restart(p) {
@@ -313,7 +311,13 @@ class Room {
       // auction (the buyer is secret) and who bribed whom.
       moneyAtStart: new Map(this.players.map((p) => [p.id, p.money])),
     };
-    if (mod.scored) this.assignTasks();
+    if (mod.scored) {
+      this.scoredNo++;
+      if (this.scoredNo >= this.opts.tasksFrom) {
+        this.round.firstTasks = this.scoredNo === this.opts.tasksFrom;
+        this.assignTasks();
+      }
+    }
     if (mod.final) {
       this.final = { startSteps: Object.fromEntries(this.players.map((p) => [p.id, mod.startStep(p.money)])) };
     }
@@ -560,19 +564,67 @@ class Room {
     }));
   }
 
+  // The intro speech, counting the rounds of this schedule.
+  introLines() {
+    const keys = this.opts.schedule;
+    const games = keys.filter((k) => !GAMES[k].final).length;
+    const lines = [
+      'Merhaba! Ben Köpüklü, şirketin kahve makinesi. Bu akşam sunucunuzum.',
+      'Genel Müdür emekli oldu. Koltuğuna bu akşam biriniz oturacak.',
+      `Önce ${games} bölüm oynayacağız. İyi iş çıkaran prim (₺) kazanır.`,
+    ];
+    if (keys.some((k) => GAMES[k].final)) {
+      lines.push('Sonra Final: Terfi Merdiveni. Primin ne kadar çoksa merdivene o kadar yukarıdan başlarsın.');
+    }
+    lines.push('Her bölümden önce kurallar ekranda ve telefonunda. Herkes HAZIRIM deyince başlarız.');
+    return lines;
+  }
+
+  // The evening's stops for the progress strip: done, now or next.
+  plan() {
+    return this.opts.schedule.map((key, i) => {
+      let state = 'next';
+      if (this.phase === 'gameOver') state = 'done';
+      else if (this.phase !== 'lobby' && this.phase !== 'intro') {
+        if (i < this.roundIdx) state = 'done';
+        else if (i === this.roundIdx) state = this.phase === 'results' ? 'done' : 'now';
+      }
+      return { key, icon: GAMES[key].icon, title: GAMES[key].short || GAMES[key].title, state };
+    });
+  }
+
+  nextUp() {
+    const key = this.opts.schedule[this.roundIdx + 1];
+    return key ? { key, icon: GAMES[key].icon, title: GAMES[key].title } : null;
+  }
+
   roundInfo() {
     if (!this.round) return null;
     const m = this.round.mod;
+    const mult = m.mult || 1;
+    const table = content.PRIZES[this.players.length] || content.PRIZES[4];
     return {
       key: this.round.key,
       title: m.title,
       icon: m.icon,
-      rules: m.rules,
+      guide: typeof m.guide === 'function' ? m.guide(this) : m.guide,
+      // Placement prizes, so everyone sees what a place is worth before playing.
+      prizes: m.scored && !m.ownGains ? table.map((x) => Math.round((x * mult) / 10) * 10) : null,
+      news: this.round.firstTasks ? content.NEW_TASK_CARDS : [],
+      hasTasks: this.round.tasks.size > 0,
       index: this.round.idx + 1,
       total: this.opts.schedule.length,
-      mult: m.mult || 1,
+      mult,
       scored: !!m.scored,
     };
+  }
+
+  // What the current money is worth in the final, while the final is still ahead.
+  finalPreview(p) {
+    const ahead = this.opts.schedule.slice(this.roundIdx + 1).find((k) => GAMES[k].final);
+    if (!ahead) return null;
+    const fin = GAMES[ahead];
+    return { step: fin.startStep(p.money), perStep: fin.moneyPerStep, maxStart: fin.maxStart };
   }
 
   tvState() {
@@ -584,7 +636,9 @@ class Room {
       players: this.publicPlayers(),
       chars: content.CHARACTERS,
       canStart: this.canStart(),
-      intro: this.phase === 'intro' ? INTRO_LINES : null,
+      intro: this.phase === 'intro' ? this.introLines() : null,
+      plan: this.plan(),
+      next: ['results', 'intro'].includes(this.phase) ? this.nextUp() : null,
       round: this.roundInfo(),
       final: this.final,
       game: this.phase === 'play' && this.game ? this.game.tvState() : null,
@@ -603,7 +657,15 @@ class Room {
       items: p.items.slice(),
       host: this.hostPlayer() === p,
     };
-    const base = { me, deadline: this.deadline(), code: this.code, roundNo: this.round ? this.round.idx + 1 : 0 };
+    const base = {
+      me,
+      deadline: this.deadline(),
+      code: this.code,
+      roundNo: this.round ? this.round.idx + 1 : 0,
+      plan: this.plan(),
+      // Behind the phone's ❓ button.
+      help: this.phase === 'lobby' || this.phase === 'gameOver' ? null : this.roundInfo(),
+    };
     const r = this.round;
     switch (this.phase) {
       case 'lobby':
@@ -619,7 +681,7 @@ class Room {
           minPlayers: MIN_PLAYERS,
         };
       case 'intro':
-        return { ...base, screen: 'info', title: 'Kurumsal Kaos başlıyor!', lines: INTRO_LINES, ready: p.ready };
+        return { ...base, screen: 'info', title: 'Kurumsal Kaos başlıyor!', lines: this.introLines(), ready: p.ready };
       case 'roundIntro': {
         const task = r.tasks.get(p.id);
         return {
@@ -665,6 +727,8 @@ class Room {
           results: this.results,
           mine: this.results && this.results.rows ? this.results.rows.find((x) => x.id === p.id) : null,
           myItems: p.items.slice(),
+          next: this.nextUp(),
+          finalPreview: this.finalPreview(p),
           ready: p.ready,
         };
       case 'gameOver':

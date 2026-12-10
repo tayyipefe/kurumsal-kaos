@@ -142,11 +142,19 @@ module.exports = {
   gossip: false,
   aliveSabotage: false,
   introMs: 25000,
-  rules: [
-    'Köpüklü finalde işe yarayacak 3 gizli eşyayı satıyor.',
-    'Telefonundan gizlice teklif ver. En yüksek teklif kazanır ve parasını öder.',
-    'TV yalnızca satış fiyatını gösterir. Kimin aldığını kimse bilmez!',
-    'Eşitlikte ilk teklif veren kazanır. İstemiyorsan "Pas" de.',
-  ],
+  short: 'Müzayede',
+  guide: {
+    goal: 'Finalde işine yarayacak gizli eşyaları satın al.',
+    steps: [
+      ['👀', "TV'de bir eşya çıkar. Ne işe yaradığını oku."],
+      ['🤫', 'İstiyorsan telefondan gizli teklif ver. İstemiyorsan PAS de.'],
+      ['🔨', 'En yüksek teklifi veren eşyayı alır ve parasını öder. Kimin aldığı gizli kalır.'],
+    ],
+    win: 'Bu bölümde sıralama yok. 3 eşya satılır, her biri finalde bir kez kullanılır.',
+    extra: [
+      'Dikkat: harcadığın para finalde daha geriden başlaman demek.',
+      'Eşitlikte ilk teklif veren kazanır.',
+    ],
+  },
   create: (room, round) => new Muzayede(room, round),
 };

@@ -2,6 +2,15 @@
 
 2–4 kişilik, ofiste geçen bir parti oyunu. Oyun bilgisayar ekranında (ya da bilgisayara bağlı TV'de) görünür. Herkes kendi telefonuyla oynar. Telefona uygulama indirmek gerekmez.
 
+## 1 dakikada oyun
+
+- **Amaç:** 4 bölümde prim (₺) topla, sonra finalde merdivene ilk sen çık ve **Genel Müdür** ol.
+- **Neden prim?** Finalde her 250₺ primin seni 1 basamak önden başlatır (en çok 6).
+- **Akış:** ☕ Kahve Krizi → 💸 Bütçe → 🔨 Müzayede → 🛗 Asansör → 🪜 Final. Bu program her bölümden önce TV'de görünür: şu anki bölüm sarıdır, bitenlerin yanında ✔ olur.
+- **Kurallar hep önünde:** Her bölümden önce TV'de ve telefonunda "Nasıl oynanır?" kartı çıkar: amaç, 2–3 kısa adım, nasıl kazanılır, sıra ödülü. Okuyunca **HAZIRIM**'a bas. Herkes basınca bölüm başlar.
+- **Unuttun mu?** Telefonun sağ üstündeki **?** düğmesine bas. O anki bölümün kuralları açılır.
+- **Gizli görevler 2. bölümde başlar.** İlk bölüm sade: sadece oyunu öğrenirsin.
+
 ## Başlatma
 
 1. **`BASLAT.bat`** dosyasına çift tıkla. Siyah bir pencere açılır ve tarayıcıda TV ekranı gelir. (Bilgisayarda Node.js kurulu olmalı.)
@@ -17,8 +26,8 @@ Oyunu kapatmak için siyah pencereyi kapat.
 
 Oyun 4 bölüm ve bir finalden oluşur. Puanlı bölümlerde sıralamana göre prim (₺) kazanırsın. Birinci 300₺ alır, sonrakiler daha az alır.
 
-- **Gizli görev:** Her puanlı bölümden önce telefonuna gizli bir görev gelir. Örneğin "tam 2. ol" ya da "Mert'ten önde bitir". Görevi yaparsan ek prim alırsın.
-- **Köpüklü'nün teklifi:** Parası en çok olan oyuncuya, konuşan kahve makinesi Köpüklü gizli bir teklif yapar: "Bu turu son bitir, 250₺ senin." Kabul edip etmemek sana kalmış. Görevler ve teklifler tur sonunda TV'de açıklanır.
+- **Gizli görev (2. bölümden itibaren):** Her bölümden önce telefonuna gizli bir görev gelir. İlk bölümde görev yoktur. Örneğin "tam 2. ol" ya da "Mert'ten önde bitir". Görevi yaparsan ek prim alırsın.
+- **Köpüklü'nün teklifi (2. bölümden itibaren):** Parası en çok olan oyuncuya görev gelmez. Onun yerine konuşan kahve makinesi Köpüklü ona gizli bir teklif yapar: "Bu turu son bitir, 250₺ senin." Kabul edip etmemek sana kalmış. Görevler ve teklifler tur sonunda TV'de açıklanır.
 - **Elenince oyun bitmez, dedikoducu olursun:**
   - Telefonundan kimin kazanacağına gizlice bahse girersin. Bilirsen 150₺ kazanırsın.
   - Hâlâ oyunda olanların ekranına kahve dökebilirsin.

@@ -212,14 +212,26 @@ module.exports = {
   introMs: 40000,
   goal: GOAL,
   startStep: (money) => Math.min(MAX_START, Math.floor(money / MONEY_PER_STEP)),
-  rules: [
-    'Genel Müdürlük koltuğu boşaldı! 15. basamağa ilk çıkan kazanır (en çok 8 tur).',
-    'Her 250₺ primin = 1 basamak önden başlama (en çok 6).',
-    'Her tur herkes gizlice bir hamle seçer, hamleler aynı anda açılır:',
-    '💼 Çalış: +2 basamak.   🍰 Yağcılık: 150₺ öde, +4 basamak.',
-    '🕳️ Kuyu Kaz: seçtiğin rakip −3. Ama o 🛡️ Savun derse kuyuya sen düşersin (−2).',
-    '🛡️ Savun: +1 basamak ve kuyulara karşı korunma.',
-    'Müzayededen eşya aldıysan bir turda hamlenle birlikte kullanabilirsin.',
-  ],
+  short: 'Final',
+  moneyPerStep: MONEY_PER_STEP,
+  maxStart: MAX_START,
+  guide: {
+    goal: `${GOAL}. basamağa ilk sen çık, Genel Müdür ol.`,
+    steps: [
+      ['🤫', 'Her tur telefondan gizlice 1 hamle seç ve ONAYLA.'],
+      ['👀', "Herkes seçince hamleler TV'de aynı anda açılır."],
+    ],
+    moves: [
+      ['💼', 'Çalış', '+2 basamak'],
+      ['🍰', 'Yağcılık', `${SUCK_COST}₺ öde, +4 basamak`],
+      ['🕳️', 'Kuyu Kaz', 'Seçtiğin rakip 3 basamak iner. Ama o Savun derse sen 2 inersin.'],
+      ['🛡️', 'Savun', '+1 basamak, kuyudan korunursun'],
+    ],
+    win: `${GOAL}. basamağa ilk çıkan kazanır. ${MAX_TURNS} tur biterse en yukarıdaki kazanır.`,
+    extra: [
+      `Primin seni önden başlatır: her ${MONEY_PER_STEP}₺ = 1 basamak (en çok ${MAX_START}).`,
+      'Müzayededen eşya aldıysan bir turda hamlenle birlikte kullanabilirsin.',
+    ],
+  },
   create: (room, round) => new Final(room, round),
 };
