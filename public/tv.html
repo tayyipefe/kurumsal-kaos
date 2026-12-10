@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kurumsal Kaos — TV</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E☕%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/tv.css">
+</head>
+<body>
+  <div id="app">
+    <header id="topbar">
+      <div class="title" id="tTitle">Kurumsal Kaos</div>
+      <div class="sub" id="tSub"></div>
+      <div class="grow"></div>
+      <div id="timer" class="hidden"><div class="bar"><i></i></div><div class="sec">0</div></div>
+    </header>
+    <main id="stage"></main>
+    <footer id="scorebar"></footer>
+    <div id="news"></div>
+    <div id="controls">
+      <button id="btnSound" type="button">🔇 Ses kapalı</button>
+      <button id="btnFull" type="button">⛶ Tam ekran</button>
+    </div>
+    <div id="conn">Sunucuya bağlanılıyor…<br><small>Oyun penceresi (siyah ekran) açık mı?</small></div>
+  </div>
+  <script src="/art.js"></script>
+  <script src="/tv.js"></script>
+</body>
+</html>

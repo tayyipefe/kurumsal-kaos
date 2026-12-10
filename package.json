@@ -1,0 +1,15 @@
+{
+  "name": "kurumsal-kaos",
+  "version": "1.0.0",
+  "description": "Telefonla oynanan ofis temalı parti oyunu (2-4 kişi, aynı Wi-Fi).",
+  "private": true,
+  "license": "MIT",
+  "main": "server/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server/index.js --open",
+    "test": "node --test \"test/*.test.js\""
+  }
+}

@@ -1,0 +1,218 @@
+'use strict';
+// End-to-end: a TV and four fake phones play a whole game over real WebSockets.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { startServer, tvClient, phoneClient, sleep } = require('./helpers');
+
+const SCALE = 0.05;
+
+// Each bot reacts to its phone view like a (very simple) human would.
+function attachBot(ph, style) {
+  const done = new Set();
+  const once = (key, fn) => {
+    if (done.has(key)) return;
+    done.add(key);
+    fn();
+  };
+  ph.onView = (v) => {
+    const r = v.roundNo;
+    switch (v.screen) {
+      case 'info':
+        once('intro', () => ph.send({ t: 'ready' }));
+        break;
+      case 'roundIntro':
+        once(`ri${r}`, () => {
+          if (v.task && v.task.needsAccept && v.task.accepted === null) {
+            ph.send({ t: 'offer', accept: style.acceptOffer });
+          }
+          ph.send({ t: 'ready' });
+        });
+        break;
+      case 'results':
+        once(`res${r}`, () => ph.send({ t: 'ready' }));
+        break;
+      case 'kahve':
+        if (v.sabotage && v.sabotage.left > 0 && v.sabotage.targets.length) {
+          once(`sab${r}`, () => ph.send({ t: 'splash', target: v.sabotage.targets[0].id }));
+        }
+        if (v.sub === 'pour' && !v.out && !v.done) {
+          once(`pour${v.cup}`, async () => {
+            const period = [2600, 2100, 1700][v.cup - 1] * SCALE;
+            const hold = Math.round(period * style.pour);
+            ph.send({ t: 'input', a: 'pourStart' });
+            await sleep(hold);
+            ph.send({ t: 'input', a: 'pourStop', ms: hold });
+          });
+        }
+        break;
+      case 'butce':
+        if (v.sub === 'decide') {
+          once(`butce-bribe${r}`, () => {
+            if (style.bribeTo !== undefined && v.targets[style.bribeTo]) {
+              ph.send({ t: 'input', a: 'bribe', target: v.targets[style.bribeTo].id, amount: 50, msg: 0 });
+            }
+          });
+          once(`butce-lock${r}`, () => {
+            ph.send({ t: 'input', a: 'set', value: style.ask });
+            setTimeout(() => ph.send({ t: 'input', a: 'lock' }), 30);
+          });
+        }
+        break;
+      case 'muzayede':
+        if (v.sub === 'bid' && v.myBid === null) {
+          once(`bid${v.index}`, () => {
+            const amount = style.bid && v.me.money >= style.bid ? style.bid : 0;
+            ph.send({ t: 'input', a: 'bid', amount });
+          });
+        }
+        break;
+      case 'asansor':
+        if (v.sub === 'fight' && !v.out) {
+          once('move', () => {
+            ph.send({ t: 'input', a: 'move', dir: style.dir });
+            ph.shover = setInterval(() => ph.send({ t: 'input', a: 'shove' }), 60);
+          });
+        }
+        break;
+      case 'final':
+        if (v.sub === 'choose' && !v.chosen) {
+          once(`final${v.turn}`, () => {
+            const msg = { t: 'input', a: 'choose', action: style.final };
+            if (style.final === 'suck' && !v.canSuck) msg.action = 'work';
+            if (msg.action === 'dig') msg.target = v.targets[0].id;
+            if (v.me.items.length && v.turn === 1) {
+              msg.item = v.me.items[0];
+              if (msg.item === 'dosya') msg.itemTarget = v.targets[0].id;
+            }
+            ph.send(msg);
+          });
+        }
+        break;
+      default:
+    }
+    if (v.gossip) {
+      if (!v.gossip.bet && v.gossip.betTargets.length) {
+        once(`bet${r}`, () => ph.send({ t: 'bet', target: v.gossip.betTargets[0].id }));
+      }
+      if (v.gossip.splashTargets.length) {
+        once(`gsplash${r}`, () => ph.send({ t: 'splash', target: v.gossip.splashTargets[0].id }));
+      }
+    }
+    if (v.screen !== 'asansor' && ph.shover) {
+      clearInterval(ph.shover);
+      ph.shover = null;
+    }
+  };
+}
+
+test('four phones play a whole game end to end', { timeout: 90000 }, async () => {
+  const { game, port } = await startServer({ timeScale: SCALE });
+  const tv = await tvClient(port);
+  try {
+    const room = tv.lastMsg('tvRoom');
+    assert.match(room.code, /^[A-Z]{4}$/);
+    assert.equal(room.joinUrl, `http://192.168.1.50:${port}/?oda=${room.code}`);
+    assert.ok(room.qr.startsWith('<svg'), 'TV gets a QR code');
+
+    // Wrong code is refused.
+    const lost = await phoneClient(port, 'ZZZZ', 'Kayıp');
+    assert.equal(lost.lastMsg('error').badCode, true);
+    await lost.close();
+
+    const names = ['Efe', 'Ayşe', 'Mert', 'Zeynep'];
+    const phones = [];
+    for (const n of names) phones.push(await phoneClient(port, room.code.toLowerCase(), n));
+    phones.forEach((p) => assert.ok(p.lastMsg('joined'), `${p.label} joined`));
+    const ids = phones.map((p) => p.lastMsg('joined').id);
+    assert.equal(new Set(ids).size, 4);
+
+    const fifth = await phoneClient(port, room.code, 'Fazla');
+    assert.match(fifth.lastMsg('error').msg, /dolu/);
+    await fifth.close();
+
+    // Character pick; a taken character cannot be stolen.
+    const chars = ['stajyer', 'muhasebe', 'itci', 'satisci'];
+    phones.forEach((p, i) => p.send({ t: 'pickChar', charId: chars[i] }));
+    await tv.waitFor((c) => c.state.players.every((p) => p.charId), 3000, 'all chars');
+    phones[1].send({ t: 'pickChar', charId: 'stajyer' });
+    await sleep(80);
+    assert.equal(tv.state.players[1].charId, 'muhasebe');
+    assert.equal(tv.state.canStart, true);
+
+    // Only the host (first player) can start.
+    phones[2].send({ t: 'start' });
+    await sleep(80);
+    assert.equal(tv.state.phase, 'lobby');
+
+    const styles = [
+      { pour: 0.8, ask: 100, bribeTo: 0, bid: 50, dir: 1, final: 'work', acceptOffer: true },
+      { pour: 3.0, ask: 400, bid: 0, dir: -1, final: 'suck', acceptOffer: true },
+      { pour: 0.7, ask: 250, bid: 100, dir: 1, final: 'guard', acceptOffer: false },
+      { pour: 0.9, ask: 500, bribeTo: 1, bid: 50, dir: -1, final: 'dig', acceptOffer: true },
+    ];
+    phones.forEach((p, i) => attachBot(p, styles[i]));
+    phones[0].send({ t: 'start' });
+    await tv.waitFor((c) => c.state.phase === 'intro', 3000, 'intro');
+
+    // Secret tasks reach only their owner.
+    await tv.waitFor((c) => c.state.phase === 'roundIntro' && c.state.round.key === 'kahve', 5000, 'kahve intro');
+    await Promise.all(phones.map((p) => p.waitFor((c) => c.view.screen === 'roundIntro' && c.view.task, 3000, 'task')));
+    const taskTexts = phones.map((p) => p.view.task.text);
+    const roomObj = game.rooms.get(room.code);
+    phones.forEach((p, i) => assert.equal(roomObj.round.tasks.get(ids[i]).text, taskTexts[i]));
+
+    // Kahve: bot 2 pours far too long and must overflow and turn gossip.
+    await tv.waitFor((c) => c.state.phase === 'play' && c.state.game && c.state.game.key === 'kahve', 5000, 'kahve play');
+    await phones[1].waitFor((c) => c.view.screen === 'kahve' && c.view.out && c.view.gossip, 8000, 'overflow gossip');
+    await tv.waitFor((c) => c.state.phase === 'results' && c.state.results.key === 'kahve', 15000, 'kahve results');
+    const kahveRows = tv.state.results.rows;
+    assert.equal(kahveRows.find((r) => r.id === ids[1]).pos, 4, 'overflowing player is last');
+    assert.ok(kahveRows.every((r) => r.task && typeof r.task.done === 'boolean'), 'tasks revealed at results');
+    assert.ok(phones.some((p) => p.lastMsg('splash')), 'someone got coffee splashed');
+
+    // Nothing secret leaked to the TV before the results.
+    const tvBeforeResults = tv.raw.filter((m) => m.phase === 'roundIntro' || m.phase === 'play').map((m) => m.text);
+    for (const t of taskTexts) assert.ok(!tvBeforeResults.some((x) => x.includes(t)), `task leaked to TV: ${t}`);
+
+    // Bütçe: total 1250 > 1000 so it explodes and the greediest is fined.
+    await tv.waitFor((c) => c.state.phase === 'results' && c.state.results.key === 'butce', 20000, 'butce results');
+    const butce = tv.state.results;
+    assert.equal(butce.headline, 'Bütçe patladı!');
+    assert.equal(butce.rows.find((r) => r.id === ids[3]).prize, -100);
+    assert.equal(butce.rows.find((r) => r.id === ids[0]).prize, 50);
+    const inboxes = phones.map((p) => p.msgs.filter((m) => m.t === 'view' && m.v.screen === 'butce').flatMap((m) => m.v.inbox));
+    assert.ok(inboxes[1].some((x) => x.from === 'Efe' && x.amount === 50), 'Ayşe got the bribe');
+    assert.ok(inboxes[2].length === 0, 'Mert saw no bribe');
+
+    // Müzayede: TV never learns who bought what.
+    await tv.waitFor((c) => c.state.phase === 'results' && c.state.results.kind === 'auction', 20000, 'auction results');
+    assert.ok(!tv.raw.some((m) => m.text.includes('winnerId')), 'auction winner hidden from TV');
+    const ownedItems = phones.map((p) => p.view.me.items.length).reduce((a, b) => a + b, 0);
+    const sold = tv.state.results.sales.filter((s) => s.price).length;
+    assert.equal(ownedItems, sold, 'every sold item belongs to someone');
+
+    // Asansör: real-time shoving until one remains.
+    await tv.waitFor((c) => c.msgs.some((m) => m.t === 'tick' && m.g === 'asansor'), 15000, 'asansor ticks');
+    await tv.waitFor((c) => c.state.phase === 'results' && c.state.results.key === 'asansor', 20000, 'asansor results');
+    assert.equal(tv.state.results.rows.length, 4);
+
+    // Final and game over.
+    await tv.waitFor((c) => c.state.phase === 'roundIntro' && c.state.round.key === 'final', 10000, 'final intro');
+    assert.ok(tv.state.final.startSteps, 'start steps shown');
+    await tv.waitFor((c) => c.state.phase === 'gameOver', 40000, 'game over');
+    const fin = tv.state.results;
+    assert.equal(fin.kind, 'final');
+    assert.equal(fin.rows.length, 4);
+    assert.equal(fin.rows[0].pos, 1);
+    assert.ok(Array.isArray(fin.awards));
+    await Promise.all(phones.map((p) => p.waitFor((c) => c.view.screen === 'gameOver', 3000, 'phone game over')));
+
+    // Host can return everyone to the lobby for another game.
+    phones[0].send({ t: 'restart' });
+    await tv.waitFor((c) => c.state.phase === 'lobby', 3000, 'back to lobby');
+    assert.equal(tv.state.players.length, 4);
+  } finally {
+    await game.close();
+  }
+});
