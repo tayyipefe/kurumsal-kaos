@@ -309,6 +309,9 @@ class Room {
       out: new Set(),
       splashAt: new Map(),
       sabotageLeft: new Map(this.players.map((p) => [p.id, mod.aliveSabotage ? 1 : 0])),
+      // Balances everyone sees until the results: live ones would give away who won an
+      // auction (the buyer is secret) and who bribed whom.
+      moneyAtStart: new Map(this.players.map((p) => [p.id, p.money])),
     };
     if (mod.scored) this.assignTasks();
     if (mod.final) {
@@ -544,11 +547,12 @@ class Room {
 
   publicPlayers() {
     const r = this.round;
+    const hideLive = !!(r && r.moneyAtStart && (this.phase === 'roundIntro' || this.phase === 'play'));
     return this.players.map((p) => ({
       id: p.id,
       name: p.name,
       charId: p.charId,
-      money: p.money,
+      money: hideLive && r.moneyAtStart.has(p.id) ? r.moneyAtStart.get(p.id) : p.money,
       connected: p.connected,
       ready: p.ready,
       out: !!(r && this.phase === 'play' && r.out.has(p.id)),

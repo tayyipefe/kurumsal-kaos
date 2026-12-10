@@ -6,6 +6,8 @@
 const { rankGroups, clamp } = require('../util');
 
 const CUPS = [{ period: 2600 }, { period: 2100 }, { period: 1700 }];
+// How far (ms) the phone's own pour time may differ from the server's measurement.
+const POUR_TRUST_MS = 200;
 
 class Kahve {
   constructor(room, round) {
@@ -106,9 +108,11 @@ class Kahve {
       s.pourStart = Date.now();
       this.room.markDirty();
     } else if (msg.a === 'pourStop' && s.pourStart) {
+      // The phone's own stopwatch removes Wi-Fi jitter from the pour, but it is only
+      // believed close to what the server measured, so an edited page cannot pick its fill.
       const serverMs = Date.now() - s.pourStart;
-      let ms = Number.isFinite(msg.ms) ? Math.min(msg.ms, serverMs + this.room.ms(300)) : serverMs;
-      ms = clamp(ms, 0, serverMs + this.room.ms(300));
+      const slack = this.room.ms(POUR_TRUST_MS);
+      const ms = Number.isFinite(msg.ms) ? clamp(msg.ms, Math.max(0, serverMs - slack), serverMs + slack) : serverMs;
       this.stopPour(p.id, ms);
     }
   }

@@ -5,6 +5,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const finalMod = require('../server/games/final');
 const butceMod = require('../server/games/butce');
+const kahveMod = require('../server/games/kahve');
+const { Room } = require('../server/room');
 
 function makePlayer(id, money = 0, items = []) {
   return {
@@ -251,4 +253,44 @@ test('butce: bribes move money at once, reach only the target, at most 3', () =>
   } finally {
     g.dispose();
   }
+});
+
+// ---------------- Integrity ----------------
+
+test('kahve: the phone pour time is only trusted within 200 ms of the server time', () => {
+  const a = makePlayer('a');
+  const room = stubRoom([a], { ms: (x) => x });
+  const g = kahveMod.create(room, { out: new Set() });
+  const stops = [];
+  g.stopPour = (id, ms) => stops.push(ms);
+  g.sub = 'pour';
+  g.isAlive = () => true;
+  const pourFor = (serverMs, claimed) => {
+    g.state.get('a').pourStart = Date.now() - serverMs;
+    g.onInput(a, { a: 'pourStop', ms: claimed });
+  };
+  pourFor(1000, 5000);
+  pourFor(1000, 0);
+  pourFor(1000, 1080);
+  pourFor(1000, 'x');
+  assert.ok(stops[0] >= 1000 && stops[0] <= 1210, `a claimed long pour is capped (${stops[0]})`);
+  assert.ok(stops[1] >= 790 && stops[1] <= 810, `a claimed instant stop is floored (${stops[1]})`);
+  assert.equal(stops[2], 1080, 'honest jitter correction is kept');
+  assert.ok(stops[3] >= 1000 && stops[3] < 1050, 'no phone time: the server time is used');
+});
+
+test('room: during a round the shared screen shows balances from its start', () => {
+  const room = new Room('TEST', {});
+  const a = makePlayer('a', 300);
+  const b = makePlayer('b', 300);
+  room.players = [a, b];
+  room.round = { out: new Set(), moneyAtStart: new Map([['a', 300], ['b', 300]]) };
+  room.phase = 'play';
+  a.money -= 120; // won the secret auction
+  b.money += 50; // got a secret bribe
+  const during = Object.fromEntries(room.publicPlayers().map((p) => [p.id, p.money]));
+  assert.deepEqual(during, { a: 300, b: 300 }, 'nothing moves while the round is on');
+  room.phase = 'results';
+  const after = Object.fromEntries(room.publicPlayers().map((p) => [p.id, p.money]));
+  assert.deepEqual(after, { a: 180, b: 350 }, 'the results show the real balances');
 });
