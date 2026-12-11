@@ -31,6 +31,8 @@ Telefonların kumanda olduğu, ofiste geçen bir parti oyunu. 2–4 kişi oynar.
   - `tv.html`: TV ekranı.
   - `phone.html`: telefon ekranı.
   - `kumanda-testi.html`: geliştirici sayfası; gelen kumanda verisini canlı gösterir.
+  - `gorunum-testi.html`: 3B görünüm testi; ofis sahnesi ve iki karakter tasarımı yan yana.
+  - `3d/`: 3B parçalar (toon ışık ve çizgi, karakterler, ofis, hareket). `vendor/three/`: three.js, lisansı [CREDITS.md](CREDITS.md) içinde.
 - `test/`: sahte TV ve telefon istemcileriyle uçtan uca bir oyun; kural, lobi, WebSocket, anlık kumanda, gecikme, güvenlik ve HTTPS testleri.
 - `tools/bots.js`: tek başına denemek için odaya bot katar (`--kumanda` ile botlar anlık kumanda da yollar).
 - `tools/make-cert.js`: HTTPS için bu bilgisayara özel sertifika üretir. HTTPS yalnızca telefonu eğerek oynamak için gerekir.

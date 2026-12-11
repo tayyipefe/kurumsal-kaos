@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kurumsal Kaos — Görünüm testi</title>
+  <style>
+    :root {
+      --paper: #e8edf1;
+      --grid: rgba(56, 96, 140, 0.1);
+      --card: #fdfefe;
+      --ink: #18213a;
+      --ink-soft: #4b5670;
+      --display: "Bahnschrift", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", sans-serif;
+      --body: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; }
+    body {
+      color: var(--ink); font-family: var(--body);
+      background-color: var(--paper);
+      background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 1.6rem 1.6rem;
+    }
+    #stage canvas { position: fixed; inset: 0; display: block; }
+    body.gray #stage canvas { filter: grayscale(1); }
+    #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+    body.no-names .tag { visibility: hidden; }
+
+    .card {
+      background: var(--card); border: 0.16rem solid var(--ink); border-radius: 0.7rem;
+      box-shadow: 0 0.35rem 0 rgba(24, 33, 58, 0.16);
+    }
+    .tape {
+      display: inline-block; padding: 0.08em 0.4em 0.02em; border-radius: 0.07em;
+      color: #f6f6f1; background-color: #18181d;
+      background-image: linear-gradient(rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.2));
+      font-family: var(--display); font-weight: 700; letter-spacing: 0.05em; line-height: 1.05;
+      text-shadow: 0 0.035em 0 rgba(0, 0, 0, 0.6);
+      box-shadow: 0 0.06em 0 rgba(0, 0, 0, 0.35), 0 0.2em 0.35em -0.12em rgba(24, 33, 58, 0.45);
+    }
+
+    .intro { position: fixed; top: 1rem; left: 1rem; max-width: 25rem; padding: 0.8rem 1rem 0.9rem; }
+    .intro h1 { margin: 0 0 0.45rem; font-size: 1.6rem; }
+    .intro p { margin: 0; font-size: 1rem; line-height: 1.4; }
+
+    #fps {
+      position: fixed; top: 1rem; right: 1rem; padding: 0.25rem 0.6rem; font-weight: 700;
+      font-variant-numeric: tabular-nums; background: var(--card); border: 0.12rem solid var(--ink); border-radius: 0.4rem;
+    }
+
+    .controls {
+      position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem 1.3rem;
+      padding: 0.6rem 0.9rem; width: max-content; max-width: calc(100vw - 2rem);
+    }
+    .grp { display: flex; align-items: center; gap: 0.35rem; }
+    .grp > span { font-size: 0.85rem; font-weight: 600; color: var(--ink-soft); margin-right: 0.15rem; }
+    .controls button {
+      font: 700 0.95rem var(--body); color: var(--ink); background: #fff; cursor: pointer;
+      border: 0.13rem solid var(--ink); border-radius: 2rem; padding: 0.3rem 0.8rem;
+    }
+    .controls button:hover { background: #eef3f8; }
+    .controls button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+    .controls button:focus-visible { outline: 3px solid #2d7dd2; outline-offset: 2px; }
+    #sizeNote { flex-basis: 100%; margin: 0; text-align: center; font-size: 0.85rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+    .glabel { position: absolute; left: 0; top: 0; font-size: 1.9rem; white-space: nowrap; }
+    .tag {
+      position: absolute; left: 0; top: 0; white-space: nowrap; text-align: left;
+      background: #fff; border: 0.12rem solid var(--ink); border-left: 0.5rem solid var(--c); border-radius: 0.35rem;
+      padding: 0.08rem 0.45rem 0.12rem; font-size: 0.85rem; line-height: 1.15;
+    }
+    .tag b { display: block; }
+    .tag small { color: var(--ink-soft); font-size: 0.75rem; }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+  <div id="labels"></div>
+
+  <header class="card intro">
+    <h1><span class="tape">Görünüm testi</span></h1>
+    <p>İki karakter tasarımından birini seç: <b>A</b> ya da <b>B</b>. Oyunlar seçtiğin tasarımla yapılacak.</p>
+  </header>
+  <div id="fps">… FPS</div>
+
+  <nav class="card controls" aria-label="Görünüm testi kontrolleri">
+    <div class="grp"><span>Kamera</span>
+      <button data-cam="hepsi" aria-pressed="true">Hepsi</button>
+      <button data-cam="a" aria-pressed="false">A'ya yakın</button>
+      <button data-cam="b" aria-pressed="false">B'ye yakın</button>
+      <button data-cam="oyun" aria-pressed="false">Oyundaki boyut</button>
+      <button data-cam="uzak" aria-pressed="false">Daha küçük</button>
+    </div>
+    <div class="grp"><span>Hareket</span>
+      <button id="jump">Zıpla</button>
+      <button id="push">İt</button>
+      <button id="walk" aria-pressed="false">Yürüsünler</button>
+    </div>
+    <div class="grp"><span>Bak</span>
+      <button id="gray" aria-pressed="false">Renksiz</button>
+      <button id="names" aria-pressed="true">İsimler</button>
+      <button id="rings" aria-pressed="true">Halkalar</button>
+    </div>
+    <p id="sizeNote"></p>
+  </nav>
+
+  <script type="module" src="/gorunum-testi.js"></script>
+</body>
+</html>
