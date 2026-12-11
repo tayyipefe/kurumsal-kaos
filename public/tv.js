@@ -1,7 +1,7 @@
 /* TV / computer screen: shows the shared game, never anyone's secrets. */
 (function () {
   'use strict';
-  const { avatar, host, money, esc, ITEM_ICON, ITEM_NAME, ACTION, COLOR, planHtml, guideHtml, newsHtml, roundLabel } = window.KK;
+  const { avatar, host, money, esc, ITEM_NAME, ACTION, COLOR, planHtml, guideHtml, newsHtml, roundLabel, icon, MOVE_ICON } = window.KK;
   const $ = (id) => document.getElementById(id);
   const stage = $('stage');
 
@@ -118,15 +118,17 @@
   // ---------------- frame: top bar, timer, score bar, news ----------------
   function renderTop() {
     let title = 'Kurumsal Kaos';
+    let ic = '';
     let sub = '';
     if (S.phase === 'lobby') sub = `Oda kodu: ${S.code}`;
     else if (S.phase === 'intro') sub = 'Mesai başlıyor';
     else if (S.phase === 'gameOver') title = 'Mesai bitti!';
     else if (S.round) {
-      title = `${S.round.icon} ${S.round.title}`;
+      title = S.round.title;
+      ic = icon(S.round.key);
       sub = roundLabel(S.round, S.plan);
     }
-    $('tTitle').textContent = title;
+    $('tTitle').innerHTML = `${ic}<span>${esc(title)}</span>`;
     $('tSub').textContent = sub;
   }
 
@@ -158,7 +160,7 @@
     bar.innerHTML = S.players
       .map(
         (p) =>
-          `<div class="chip${p.connected ? '' : ' off'}${p.out ? ' out' : ''}">${avatar(p.charId)}<span>${esc(p.name)}</span>` +
+          `<div class="chip${p.connected ? '' : ' off'}${p.out ? ' out' : ''}" style="--c:${COLOR[p.charId] || '#18213a'}">${avatar(p.charId)}<span>${esc(p.name)}</span>` +
           `<span class="money">${money(p.money)}</span>` +
           (p.out ? '<span class="tag">🗣️ dedikoducu</span>' : '') +
           (!p.connected ? '<span class="tag">🔌 bağlantı yok</span>' : '') +
@@ -248,7 +250,7 @@
     const el = h(`
       <div class="lobby">
         <div class="left">
-          <div class="logo"><span>Kurumsal</span><br><span>Kaos</span><small>Ofisin en kaotik mesaisi. 2-4 kişi, telefonlar kol olur.</small></div>
+          <div class="logo"><span class="tape">Kurumsal</span><span class="tape red">Kaos</span><small>Ofisin en kaotik mesaisi. 2-4 kişi, telefonlar kol olur.</small></div>
           <div class="host-wrap">${host()}<div class="bubble" id="lobbyTalk"></div></div>
           <div class="card join">
             <div class="qr">${room.qr}</div>
@@ -257,7 +259,7 @@
               <div>2. QR'ı kamerayla okut ya da tarayıcıya yaz:</div>
               <div class="url">${esc(room.joinUrl.replace(/\/\?oda=.*/, ''))}</div>
               <div style="margin-top:.6rem">3. Oda kodu:</div>
-              <div class="code">${esc(room.code)}</div>
+              <div class="code"><span class="tape red">${esc(room.code)}</span></div>
               ${room.altUrls && room.altUrls.length ? `<div class="alt">Açılmazsa: ${room.altUrls.map(esc).join(' · ')}</div>` : ''}
             </div>
           </div>
@@ -285,13 +287,17 @@
           const p = S.players[i];
           let html;
           if (!p) {
-            html = '<div class="card slot empty">Boş masa</div>';
+            html = '<div class="idcard empty">Boş masa</div>';
           } else {
             const ch = S.chars.find((c) => c.id === p.charId);
             html =
-              `<div class="card slot pop">${p.charId ? avatar(p.charId) : '<div style="width:6.5rem;height:6.5rem;font-size:4rem;text-align:center">❔</div>'}` +
-              `<div><div class="nm">${esc(p.name)}${p.host ? '<span class="host-tag">BAŞLATAN</span>' : ''}</div>` +
-              `<div class="role">${ch ? `${esc(ch.name)} — ${esc(ch.desc)}` : 'Karakter seçiyor…'}${p.connected ? '' : ' (bağlantı yok)'}</div></div></div>`;
+              `<div class="idcard pop" style="--c:${COLOR[p.charId] || '#8e9bb0'}">` +
+              `<div class="id-band"><span>Kurumsal Kaos A.Ş.</span><span class="id-dept">${ch ? esc(ch.name) : 'Yeni çalışan'}</span></div>` +
+              `<div class="id-main"><div class="id-photo">${p.charId ? avatar(p.charId) : ''}</div>` +
+              `<div class="id-info"><div class="id-name">${esc(p.name)}</div>` +
+              `<div class="id-desc">${ch ? esc(ch.desc) : 'Karakter seçiyor…'}</div>` +
+              `<div class="id-foot"><span class="id-code"></span>${p.host ? '<span class="host-tag">Oyunu başlatır</span>' : ''}${p.connected ? '' : '<span class="off-tag">🔌 bağlantı yok</span>'}</div>` +
+              '</div></div></div>';
           }
           // Replace a slot only when it changed, so the pop animation runs once.
           const old = box.children[i];
@@ -343,9 +349,9 @@
         <div class="ri-plan">${planHtml(S.plan)}</div>
         <div class="ri-body">
           <div class="ri-left">
-            <div class="badge pop">${r.icon}</div>
+            ${icon(r.key, 'badge pop') || `<div class="badge pop">${r.icon}</div>`}
             <div class="num">${roundLabel(r, S.plan)}</div>
-            <h2>${esc(r.title)}</h2>
+            <h2><span class="tape print">${esc(r.title)}</span></h2>
             ${r.mult > 1 ? `<div class="stamp" style="margin-top:1rem">Ödüller ×${r.mult}</div>` : ''}
             ${newsHtml(r.news)}
             ${r.hasTasks ? '<div class="postit secret-hint">🤫 Herkesin telefonuna gizli görevi geldi. Kimseye gösterme!</div>' : ''}
@@ -370,7 +376,7 @@
 
   // ---------------- kahve ----------------
   function buildKahve() {
-    const el = h(`<div class="kahve"><div class="head" id="kHead"></div><div class="cups" id="kCups"></div></div>`);
+    const el = h(`<div class="kahve"><div class="head" id="kHead"></div><div class="cups" id="kCups"></div><div class="desk"></div></div>`);
     stage.appendChild(el);
     const cols = new Map();
     for (const p of S.players) {
@@ -378,6 +384,7 @@
         <div class="cupcol">
           <div class="pts"></div>
           <div class="cupwrap">
+            <div class="spout"></div>
             <div class="stream"></div>
             <div class="cup"><div class="liquid"></div><div class="line"></div></div>
           </div>
@@ -422,7 +429,7 @@
   function buildButce() {
     const el = h(`
       <div class="butce">
-        <div class="head"><h2>💸 Ortak bütçe: ${money(S.game.pool)}</h2><p id="bSub"></p></div>
+        <div class="head"><h2 class="h-ic">${icon('butce')}<span>Ortak bütçe: ${money(S.game.pool)}</span></h2><p id="bSub"></p></div>
         <div class="vault" id="vault"></div>
         <div class="vault-scale" id="vscale"></div>
         <div id="bBottom"></div>
@@ -486,7 +493,7 @@
       <div class="auction">
         <div class="card item-card" id="aItem"></div>
         <div class="side">
-          <div><span class="gavel">🔨</span></div>
+          <div>${icon('muzayede', 'gavel')}</div>
           <div class="count" id="aCount"></div>
           <div class="muted" style="font-size:1.4rem;font-weight:700">Herkes telefonundan gizli teklif veriyor ya da PAS diyor. En yüksek teklifi veren eşyayı alır, parası priminden düşer. Kim ne verdi, kimse görmeyecek.</div>
           <div class="card hist" id="aHist"></div>
@@ -505,11 +512,11 @@
               : '<div class="stamp">Satılmadı</div>'
             : '';
         $('aItem').innerHTML =
-          `<div class="lot">Eşya ${g.index}/${g.total}</div><div class="icon">${g.item.icon}</div>` +
+          `<div class="lot">Eşya ${g.index}/${g.total}</div><div class="icon">${icon(g.item.id) || g.item.icon}</div>` +
           `<h2>${esc(g.item.name)}</h2><p>${esc(g.item.desc)}</p>${stamp}`;
         $('aCount').textContent = g.sub === 'bid' ? `${g.bidCount}/${S.players.length} kişi teklifini verdi` : 'Çekiç indi!';
         $('aHist').innerHTML = g.history.length
-          ? g.history.map((x) => `<div>${ITEM_ICON[x.itemId]} ${esc(ITEM_NAME[x.itemId])}: ${x.price ? `${money(x.price)} — alan: ???` : 'satılmadı'}</div>`).join('')
+          ? g.history.map((x) => `<div>${icon(x.itemId)}<span>${esc(ITEM_NAME[x.itemId])}: ${x.price ? `${money(x.price)}, alan: ???` : 'satılmadı'}</span></div>`).join('')
           : '<div>Henüz satış yok.</div>';
         const key = `${g.index}:${g.sub}`;
         if (g.sub === 'sold' && lastSold !== key) {
@@ -708,7 +715,7 @@
     const el = h(`
       <div class="final">
         <div class="card ladder">
-          <div class="goal">🪑 GENEL MÜDÜR KOLTUĞU</div>
+          <div class="goal">${icon('koltuk')}<span>Genel Müdür koltuğu</span></div>
           <div class="rails" id="rails"></div>
         </div>
         <div class="side" id="fSide"></div>
@@ -748,7 +755,7 @@
               .map((p) => `<div class="w${g.chosen.includes(p.id) ? ' on' : ''}">${avatar(p.charId)}${esc(p.name)}<br>${g.chosen.includes(p.id) ? '✔' : '🤔'}</div>`)
               .join('')}</div>` +
             `<div class="card memo moves-card">${(S.round && S.round.guide && S.round.guide.moves ? S.round.guide.moves : [])
-              .map(([ic, n, d]) => `<div class="g-move"><span class="g-ic">${ic}</span><b>${esc(n)}</b><span>${esc(d)}</span></div>`)
+              .map(([ic, n, d]) => `<div class="g-move"><span class="g-ic">${icon(MOVE_ICON[ic]) || ic}</span><b>${esc(n)}</b><span>${esc(d)}</span></div>`)
               .join('')}</div>`;
         } else {
           side.innerHTML = `<h2>Tur ${g.turn} — hamleler açıldı!</h2><div class="moves">${g.reveal
@@ -771,7 +778,7 @@
     const notes = [];
     if (r.item) {
       notes.push(
-        `<span class="note good">${ITEM_ICON[r.item]} ${esc(ITEM_NAME[r.item])} kullandı${r.item === 'dosya' ? ` → ${esc(nameOf(r.itemTarget))}` : ''}!</span>`
+        `<span class="note good">${esc(ITEM_NAME[r.item])} kullandı${r.item === 'dosya' ? ` → ${esc(nameOf(r.itemTarget))}` : ''}!</span>`
       );
     }
     if (r.notes.includes('canceled')) notes.push('<span class="note">📁 Hamlesi dosyayla iptal edildi!</span>');
@@ -780,7 +787,7 @@
     if (r.notes.includes('blocked')) notes.push('<span class="note">Patronun yeğenine dokunulmaz!</span>');
     const d = r.delta;
     return (
-      `<div class="card move" style="animation-delay:${i * 0.5}s">${avatar(charOf(r.id))}<span class="ic">${a.icon}</span>` +
+      `<div class="card move" style="animation-delay:${i * 0.5}s">${avatar(charOf(r.id))}<span class="ic">${icon(r.action) || a.icon}</span>` +
       `<span class="txt"><b>${esc(nameOf(r.id))}</b>: ${text}${notes.join('')}</span>` +
       `<span class="d ${d < 0 ? 'down' : 'up'}">${d > 0 ? '+' : ''}${d}</span></div>`
     );
@@ -799,7 +806,7 @@
     const n = S.next;
     if (!n) return '';
     const fin = n.key === 'final' ? '' : '<span class="muted"> · Primin finalde seni öne geçirir: her 250₺ = 1 basamak.</span>';
-    return `<div class="next-up">Sıradaki: <b>${n.icon} ${esc(n.title)}</b>${fin}</div>`;
+    return `<div class="next-up">Sıradaki:${icon(n.key) || n.icon}<b>${esc(n.title)}</b>${fin}</div>`;
   }
 
   function buildResults() {
@@ -808,12 +815,12 @@
       stage.appendChild(
         h(`
         <div class="results">
-          <h2>🔨 Müzayede bitti</h2>
+          <h2 class="h-ic">${icon('muzayede')}<span>Müzayede bitti</span></h2>
           <div class="headline">Eşyalar sahiplerine gizlice teslim edildi. Finalde sürpriz yapabilirler!</div>
           <div class="sales">${res.sales
             .map(
               (x) =>
-                `<div class="card s pop">${'<div class="icon">'}${ITEM_ICON[x.itemId]}</div><div style="font-weight:800">${esc(ITEM_NAME[x.itemId])}</div>` +
+                `<div class="card s pop"><div class="icon">${icon(x.itemId)}</div><div style="font-weight:800">${esc(ITEM_NAME[x.itemId])}</div>` +
                 `<div class="p">${x.price ? money(x.price) : 'Satılmadı'}</div><div class="muted">${x.price ? 'Alan: ???' : ''}</div></div>`
             )
             .join('')}</div>
@@ -839,7 +846,7 @@
         }
         if (r.bet) task += `${task ? '<br>' : ''}<b>Dedikoducu bahsi</b>${esc(nameOf(r.bet))} kazanır dedi: ${r.betReward ? `<span class="done">✔ +${money(r.betReward)}</span>` : '<span class="fail">✘</span>'}`;
         return (
-          `<div class="card row" style="animation-delay:${i * 0.35}s"><div class="pos">${medal(r.pos)}</div>${avatar(charOf(r.id), { mood: r.pos === res.rows.length && res.rows.length > 1 ? 'sad' : '' })}` +
+          `<div class="card row" style="animation-delay:${i * 0.35}s;--c:${COLOR[charOf(r.id)] || '#18213a'}"><div class="pos">${medal(r.pos)}</div>${avatar(charOf(r.id), { mood: r.pos === res.rows.length && res.rows.length > 1 ? 'sad' : '' })}` +
           `<div class="nm">${esc(nameOf(r.id))}</div><div class="prize${r.prize < 0 ? ' neg' : ''}">${r.prize > 0 ? '+' : ''}${money(r.prize)}</div>` +
           `<div class="task">${task}</div><div class="tot">${money(r.money)}</div></div>`
         );
@@ -862,9 +869,9 @@
       .map((pos) => {
         const r = byPos[pos - 1];
         return (
-          `<div class="pl p${Math.min(4, r.pos)}">${r.pos === 1 ? '<div class="crown">👑</div>' : ''}${avatar(charOf(r.id), { mood: r.pos === 1 ? '' : r.pos === byPos.length ? 'sad' : '' })}` +
+          `<div class="pl p${Math.min(4, r.pos)}">${r.pos === 1 ? icon('crown', 'crown') : ''}${avatar(charOf(r.id), { mood: r.pos === 1 ? '' : r.pos === byPos.length ? 'sad' : '' })}` +
           `<div class="nm">${esc(nameOf(r.id))}</div><div class="muted" style="font-weight:700">${r.step}. basamak · ${money(r.money)}</div>` +
-          `<div class="block">${r.pos}</div></div>`
+          `<div class="block"><span>${r.pos}</span></div></div>`
         );
       })
       .join('');

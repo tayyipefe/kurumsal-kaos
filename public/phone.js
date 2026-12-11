@@ -2,7 +2,7 @@
    secrets (task, bribes, bids, items). */
 (function () {
   'use strict';
-  const { avatar, host, money, esc, ITEM_ICON, ITEM_NAME, ACTION, planHtml, guideHtml, newsHtml, roundLabel } = window.KK;
+  const { avatar, host, money, esc, ITEM_ICON, ITEM_NAME, ACTION, planHtml, guideHtml, newsHtml, roundLabel, icon, COLOR } = window.KK;
   const $ = (id) => document.getElementById(id);
   const main = $('main');
   const params = new URLSearchParams(location.search);
@@ -171,7 +171,8 @@
 
   function renderHeader() {
     const me = V.me;
-    const bag = me.items.length ? `<span class="bag">🎒${me.items.map((i) => ITEM_ICON[i]).join('')}</span>` : '';
+    const bag = me.items.length ? `<span class="bag">${me.items.map((i) => icon(i) || ITEM_ICON[i]).join('')}</span>` : '';
+    $('hdr').style.setProperty('--c', (me.charId && COLOR[me.charId]) || '#2c3a5a');
     $('hdr').innerHTML =
       `${me.charId ? avatar(me.charId) : '<span style="font-size:30px">❔</span>'}<span class="nm">${esc(me.name)}</span>` +
       `<span class="grow"></span>${bag}<span class="money">${money(me.money)}</span>` +
@@ -196,7 +197,7 @@
     const box = $('help');
     const r = V && V.help;
     box.innerHTML = `<div class="help-in">
-        <h2>${r ? `${r.icon} ${esc(r.title)}` : 'Nasıl oynanır?'}</h2>
+        <h2>${r ? esc(r.title) : 'Nasıl oynanır?'}</h2>
         ${guideHtml(r || OVERVIEW)}
         ${V && V.plan ? `<h3>Bu akşamın programı</h3>${planHtml(V.plan)}` : ''}
         <p class="muted" style="font-weight:700">Bölümlerde kazandığın prim finalde işe yarar: her 250₺ = merdivende 1 basamak önden başlama.</p>
@@ -243,7 +244,7 @@
     key = '';
     scr = null;
     main.innerHTML = `
-      <div class="logo"><span>Kurumsal</span><br><span>Kaos</span></div>
+      <div class="logo"><span class="tape">Kurumsal</span><span class="tape red">Kaos</span></div>
       <p class="center muted" style="font-weight:700">Ofisin en kaotik mesaisi</p>
       <div class="card">
         <label for="jCode">Oda kodu (TV'de yazıyor)</label>
@@ -291,7 +292,7 @@
       <div class="chars">${v.chars
         .map((c) => {
           const taken = c.takenBy && !c.mine;
-          return `<button class="charbtn${c.mine ? ' sel' : ''}${taken ? ' taken' : ''}" data-c="${c.id}" ${taken ? 'disabled' : ''}>${avatar(c.id)}<span>${esc(c.name)}</span><small>${taken ? `${esc(c.takenBy)} aldı` : esc(c.desc)}</small></button>`;
+          return `<button class="charbtn${c.mine ? ' sel' : ''}${taken ? ' taken' : ''}" style="--c:${COLOR[c.id]}" data-c="${c.id}" ${taken ? 'disabled' : ''}>${avatar(c.id)}<span>${esc(c.name)}</span><small>${taken ? `${esc(c.takenBy)} aldı` : esc(c.desc)}</small></button>`;
         })
         .join('')}</div>
       <h3>Odadakiler (${v.players.length}/4)</h3>
@@ -328,9 +329,9 @@
 
   SCREENS.roundIntro = (v) => {
     const r = v.round;
-    add(`<div class="bigicon">${r.icon}</div>
+    add(`<div class="bigicon">${icon(r.key) || r.icon}</div>
       <div class="center muted" style="font-weight:800">${roundLabel(r, v.plan)}</div>
-      <h2 class="center">${esc(r.title)}</h2>`);
+      <h2 class="round-title"><span class="tape">${esc(r.title)}</span></h2>`);
     if (r.news && r.news.length) add(newsHtml(r.news));
     const t = v.task;
     if (t && t.needsAccept) {
@@ -550,7 +551,7 @@
       return;
     }
     const val = ui.value !== undefined ? ui.value : v.value;
-    add(`<h2 class="center">💸 Ortak bütçe: ${money(v.pool)}</h2>
+    add(`<h2 class="h-ic">${icon('butce')}<span>Ortak bütçe: ${money(v.pool)}</span></h2>
       <p class="center" style="font-weight:700">Herkesin isteği toplam ${money(v.pool)}'yi geçerse bütçe patlar ve en çok isteyen 100₺ ceza öder.</p>`);
     if (v.locked) {
       add(`<div class="card center"><div class="bigicon">🔒</div><b>İsteğin kilitlendi: ${money(v.value)}</b><p class="muted">Sonuç TV'de açılacak.</p></div>`);
@@ -614,9 +615,9 @@
   SCREENS.muzayede = (v, ui) => {
     const it = v.item;
     add(`<div class="card center"><div class="muted" style="font-weight:800">Eşya ${v.index}/${v.total}</div>
-      <div class="bigicon">${it ? it.icon : '📦'}</div><h2>${esc(it ? it.name : '')}</h2><p style="font-weight:600;margin-top:6px">${esc(it ? it.desc : '')}</p></div>`);
+      <div class="bigicon">${it ? icon(it.id) || it.icon : '📦'}</div><h2>${esc(it ? it.name : '')}</h2><p style="font-weight:600;margin-top:6px">${esc(it ? it.desc : '')}</p></div>`);
     if (v.sub === 'sold') {
-      if (v.won) add(`<div class="postit"><div class="lbl">🎉 Kazandın!</div><div class="txt">${it.icon} ${esc(it.name)} artık senin.</div><div class="rw">Kimse bilmiyor 🤫 Finalde kullan!</div></div>`);
+      if (v.won) add(`<div class="postit"><div class="lbl">🎉 Kazandın!</div><div class="txt">${esc(it.name)} artık senin.</div><div class="rw">Kimse bilmiyor 🤫 Finalde kullan!</div></div>`);
       else add(`<p class="center" style="font-weight:800">${v.price ? 'Bu eşyayı başkası aldı. Kim? Sır! 🤫' : 'Kimse almadı.'}</p>`);
       return;
     }
@@ -669,7 +670,7 @@
     }
     if (v.chosen) {
       const a = ACTION[v.chosen.action];
-      add(`<div class="card center"><div class="bigicon">${a.icon}</div><h3>Seçimin: ${a.name}${v.chosen.item ? ` + ${ITEM_ICON[v.chosen.item]}` : ''}</h3><p class="muted">Diğerleri bekleniyor…</p></div>`);
+      add(`<div class="card center"><div class="bigicon">${icon(v.chosen.action) || a.icon}</div><h3>Seçimin: ${a.name}${v.chosen.item ? ` + ${ITEM_ICON[v.chosen.item]}` : ''}</h3><p class="muted">Diğerleri bekleniyor…</p></div>`);
       return;
     }
     add('<p class="center" style="font-weight:800">Bu tur ne yapacaksın? Birini seç, ONAYLA\'ya bas.</p>');
@@ -680,7 +681,7 @@
       ['guard', 'Savun', '+1, kuyulara karşı kalkan', true],
     ];
     add(`<div class="acts">${acts
-      .map(([id, n, d, ok]) => `<button class="act${ui.act === id ? ' sel' : ''}" data-act="${id}" ${ok ? '' : 'disabled'}><span class="ic">${ACTION[id].icon}</span>${n}<small>${d}</small></button>`)
+      .map(([id, n, d, ok]) => `<button class="act${ui.act === id ? ' sel' : ''}" data-act="${id}" ${ok ? '' : 'disabled'}><span class="ic">${icon(id) || ACTION[id].icon}</span>${n}<small>${d}</small></button>`)
       .join('')}</div>`);
     onAll('[data-act]', (el) => {
       ui.act = el.dataset.act;
@@ -726,7 +727,7 @@
   SCREENS.results = (v) => {
     const res = v.results;
     if (res && res.kind === 'auction') {
-      add('<div class="bigicon">🔨</div><h2 class="center">Müzayede bitti</h2>');
+      add(`<div class="bigicon">${icon('muzayede')}</div><h2 class="center">Müzayede bitti</h2>`);
     } else if (v.mine) {
       const m = v.mine;
       const t = m.task;
@@ -744,14 +745,14 @@
         </div>`);
     }
     if (v.myItems.length) {
-      add(`<div class="postit"><div class="lbl">🎒 Çantan (gizli)</div>${v.myItems.map((i) => `<div style="font-weight:800">${ITEM_ICON[i]} ${ITEM_NAME[i]}</div>`).join('')}</div>`);
+      add(`<div class="postit"><div class="lbl">🎒 Çantan (gizli)</div>${v.myItems.map((i) => `<div class="itemline">${icon(i)}<span>${ITEM_NAME[i]}</span></div>`).join('')}</div>`);
     }
     if (v.finalPreview) {
       const f = v.finalPreview;
       const line = f.step > 0 ? `Bu primle finale ${f.step}. basamaktan başlarsın.` : 'Şu an finale en alttan başlarsın.';
       add(`<div class="card center"><b>${line}</b><div class="muted">Finalde her ${money(f.perStep)} prim = 1 basamak önden başlamak (en çok ${f.maxStart}).</div></div>`);
     }
-    if (v.next) add(`<p class="center" style="font-weight:800;font-size:19px">Sıradaki: ${v.next.icon} ${esc(v.next.title)}</p>`);
+    if (v.next) add(`<p class="next-line">Sıradaki:${icon(v.next.key) ? `<span style="width:28px;height:28px">${icon(v.next.key)}</span>` : v.next.icon}${esc(v.next.title)}</p>`);
     readyBtn(v, 'DEVAM ▶');
   };
 
