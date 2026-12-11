@@ -34,7 +34,7 @@ const TYPES = {
   '.json': 'application/json; charset=utf-8',
   '.webmanifest': 'application/manifest+json',
 };
-const ROUTES = { '/': '/phone.html', '/oyna': '/phone.html', '/tv': '/tv.html', '/kumanda-testi': '/kumanda-testi.html', '/gorunum-testi': '/gorunum-testi.html' };
+const ROUTES = { '/': '/phone.html', '/oyna': '/phone.html', '/tv': '/tv.html', '/kumanda-testi': '/kumanda-testi.html', '/gorunum-testi': '/gorunum-testi.html', '/fizik-testi': '/fizik-testi.html' };
 const CODE_LETTERS = 'ABCDEFGHJKLMNPRSTUVYZ';
 const MAX_ROOMS = 50;
 const IDLE_ROOM_MS = 30 * 60 * 1000;

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kurumsal Kaos — Fizik testi</title>
+  <style>
+    :root {
+      --paper: #e8edf1;
+      --grid: rgba(56, 96, 140, 0.1);
+      --card: #fdfefe;
+      --ink: #18213a;
+      --ink-soft: #4b5670;
+      --display: "Bahnschrift", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", sans-serif;
+      --body: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; }
+    body {
+      color: var(--ink); font-family: var(--body);
+      background-color: var(--paper);
+      background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 1.6rem 1.6rem;
+    }
+    canvas { position: fixed; inset: 0; display: block; }
+    .card {
+      position: fixed; background: var(--card); border: 0.16rem solid var(--ink); border-radius: 0.7rem;
+      box-shadow: 0 0.35rem 0 rgba(24, 33, 58, 0.16); padding: 0.7rem 0.9rem;
+    }
+    .tape {
+      display: inline-block; padding: 0.08em 0.4em 0.02em; border-radius: 0.07em;
+      color: #f6f6f1; background: #18181d; font-family: var(--display); font-weight: 700;
+      letter-spacing: 0.05em; line-height: 1.05;
+    }
+    #intro { left: 1rem; top: 1rem; max-width: 24rem; }
+    #intro h1 { margin: 0 0 0.35rem; font-size: 1.5rem; }
+    #intro p { margin: 0.2rem 0; font-size: 0.92rem; line-height: 1.35; }
+    #status { font-family: var(--display); font-size: 1.35rem; font-weight: 700; margin-top: 0.45rem !important; font-variant-numeric: tabular-nums; }
+    #log { right: 1rem; top: 1rem; width: 19rem; font-size: 0.9rem; }
+    #log h2, #result h2 { margin: 0 0 0.4rem; font-size: 1.05rem; }
+    #log ol { list-style: none; margin: 0; padding: 0; }
+    #log li { padding: 0.16rem 0; border-top: 0.06rem dashed rgba(24, 33, 58, 0.25); font-variant-numeric: tabular-nums; }
+    #log li:first-child { border-top: 0; }
+    #log time { color: var(--ink-soft); margin-right: 0.4em; }
+    #result { right: 1rem; top: 19.5rem; width: 19rem; display: none; }
+    #result.on { display: block; }
+    #result ol { margin: 0; padding-left: 1.3rem; font-size: 1rem; }
+    #bar {
+      left: 50%; bottom: 1rem; transform: translateX(-50%); display: flex; gap: 0.5rem; align-items: center;
+      flex-wrap: wrap; justify-content: center; padding: 0.55rem 0.8rem;
+    }
+    button {
+      font: inherit; font-weight: 600; font-size: 0.92rem; color: var(--ink); background: #fff;
+      border: 0.12rem solid var(--ink); border-radius: 0.5rem; padding: 0.3rem 0.7rem; cursor: pointer;
+    }
+    button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+    button:focus-visible { outline: 0.2rem solid #2d7dd2; outline-offset: 0.12rem; }
+    kbd {
+      font: 600 0.85rem var(--body); border: 0.1rem solid var(--ink); border-bottom-width: 0.2rem;
+      border-radius: 0.3rem; padding: 0 0.3rem; background: #fff;
+    }
+    #keys { font-size: 0.88rem; color: var(--ink-soft); margin-left: 0.4rem; }
+  </style>
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <section id="intro" class="card">
+    <h1 class="tape">Fizik testi</h1>
+    <p>Asansör Kavgası'nın kuralları, 3B çizim olmadan, yukarıdan bakış. TV'de çalışacak mantık dosyasının aynısı.</p>
+    <p>Altta, aynı dört karakter yandan: omuz atınca uzar, darbe yiyince ezilir.</p>
+    <p id="status">Hazır</p>
+  </section>
+  <section id="log" class="card" aria-live="polite">
+    <h2>Olanlar</h2>
+    <ol id="events"></ol>
+  </section>
+  <section id="result" class="card">
+    <h2>Sıralama</h2>
+    <ol id="ranking"></ol>
+  </section>
+  <nav id="bar" class="card">
+    <button id="restart">Yeniden başlat</button>
+    <button id="me" aria-pressed="false">1 numarayı ben oynayayım</button>
+    <button id="slow" aria-pressed="false">Yavaş çekim</button>
+    <button id="pause" aria-pressed="false">Durdur</button>
+    <span id="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ya da oklar: yürü, <kbd>Boşluk</kbd>: omuz at</span>
+  </nav>
+  <script type="module" src="/fizik-testi.js"></script>
+</body>
+</html>
