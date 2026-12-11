@@ -1,9 +1,10 @@
 // Look test (developer page, /gorunum-testi): the toon-lit office set with both character
 // design proposals side by side, so the owner can pick one before any game code is written.
 import * as THREE from './vendor/three/three.module.js';
-import { setOutlineViewport, flat } from './3d/toon.js';
+import { setOutlineViewport } from './3d/toon.js';
 import { buildCharacter, ROLES, DESIGNS } from './3d/characters.js';
 import { Puppet } from './3d/anim.js';
+import { playerMarker, SHAPE_GLYPHS } from './3d/marker.js';
 import { buildOffice, addLights } from './3d/office.js';
 
 const $ = (id) => document.getElementById(id);
@@ -31,14 +32,15 @@ const cast = [];
     const home = new THREE.Vector3((d ? 1.8 : -6.0) + i * 1.4, 0, 0.6);
     ch.root.position.copy(home);
     scene.add(ch.root);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(ch.radius + 0.05, ch.radius + 0.17, 48), flat(role.color));
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.set(home.x, 0.012, home.z);
+    const ring = playerMarker({ number: i + 1, color: role.color, radius: ch.radius });
+    ring.position.set(home.x, 0, home.z);
     scene.add(ring);
     const tag = document.createElement('div');
     tag.className = 'tag';
     tag.style.setProperty('--c', role.color);
-    tag.appendChild(document.createElement('b')).textContent = ch.name;
+    const title = tag.appendChild(document.createElement('b'));
+    title.appendChild(document.createElement('i')).textContent = `${i + 1} ${SHAPE_GLYPHS[i]}`;
+    title.append(ch.name);
     if (design === 'esya') tag.appendChild(document.createElement('small')).textContent = role.name;
     labels.appendChild(tag);
     cast.push({ ch, puppet: new Puppet(ch, d * 4 + i), home, ring, tag, heading: 0, i });
@@ -58,13 +60,16 @@ const groupLabels = [
 
 // ---------------- camera ----------------
 
-// "oyun": characters about a tenth of the screen tall, the size planned for the mini-games.
+// "oyun": the planned mini-game camera, 45 degrees down, characters about a tenth of the
+// screen tall. "uzak": the same angle at about half that size.
+const GAME_PITCH = Math.PI / 4;
+const gameCam = (dist) => ({ target: [0, 0.6, 0.6], pos: [0, 0.6 + dist * Math.sin(GAME_PITCH), 0.6 + dist * Math.cos(GAME_PITCH)] });
 const CAMS = {
   hepsi: { target: [0, 0.9, -0.4], pos: [0, 7.4, 15.8] },
   a: { target: [-3.9, 1.0, 0.6], pos: [-3.9, 2.7, 6.9] },
   b: { target: [3.9, 0.9, 0.6], pos: [3.9, 2.7, 6.9] },
-  oyun: { target: [0, 0.6, 0.6], pos: [0, 19, 14.2] },
-  uzak: { target: [0, 0.6, 0.6], pos: [0, 34, 25.5] },
+  oyun: gameCam(27),
+  uzak: gameCam(49),
 };
 const camTarget = new THREE.Vector3();
 const camPos = new THREE.Vector3();
@@ -178,17 +183,21 @@ function frame(now) {
       c.heading = angleTo(c.heading, 0, k);
     }
     c.ch.root.rotation.y = c.heading;
-    c.ring.position.set(pos.x, 0.012, pos.z);
+    c.ring.position.set(pos.x, 0, pos.z);
     c.puppet.setWalking(walking);
     c.puppet.update(dt, t);
   }
 
   renderer.render(scene, camera);
 
+  // Tags stay on at every distance (the "İsimler" button hides them); far away they shrink.
   const far = camName === 'oyun' || camName === 'uzak';
+  document.body.classList.toggle('far', far);
   for (const c of cast) {
     const p = c.ch.root.position;
-    place(c.tag, new THREE.Vector3(p.x, 0, p.z + c.ch.radius + 0.2), far);
+    // Far away the line-up is tighter than the tags, so every second tag drops a row.
+    const drop = far && c.i % 2 ? 0.75 : 0;
+    place(c.tag, new THREE.Vector3(p.x, 0, p.z + c.ch.radius + 0.62 + drop));
   }
   for (const g of groupLabels) {
     const s = toScreen(g.at);
@@ -211,4 +220,17 @@ function frame(now) {
 renderer.setAnimationLoop(frame);
 
 // For checks from the browser console.
-window.lookTest = { cast, setCam, renderer, scene, camera, characterPixels, jumpAll, pushAll };
+/** Full-resolution crop of the 3D picture, for close checks from the console. */
+function crop(x, y, w, h, scale = 2) {
+  renderer.render(scene, camera);
+  const pr = renderer.getPixelRatio();
+  const cv = document.createElement('canvas');
+  cv.width = w * scale;
+  cv.height = h * scale;
+  const g = cv.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  g.drawImage(renderer.domElement, x * pr, y * pr, w * pr, h * pr, 0, 0, cv.width, cv.height);
+  return cv;
+}
+
+window.lookTest = { cast, setCam, renderer, scene, camera, characterPixels, jumpAll, pushAll, crop };

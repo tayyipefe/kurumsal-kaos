@@ -317,23 +317,26 @@ function calculator(role) {
   const c = role.color;
   const r = objectRig(role, [0.42, 0.78, 0]);
   const B = r.body;
-  const slab = put(B, new THREE.Group(), { y: r.at(0.84), rx: -0.08 });
-  put(slab, solid(box(0.8, 1.04, 0.36), toon(c, RIM)), {});
-  put(slab, solid(box(0.66, 0.32, 0.04), toon('#1f2a44'), { outline: 0.014 }), { y: 0.3, z: 0.18 });
-  put(slab, new THREE.Mesh(box(0.58, 0.24, 0.03), flat('#bfe08f')), { y: 0.3, z: 0.2 });
-  const eyes = put(slab, new THREE.Group(), { y: 0.33, z: 0.218 });
+  // A chunky desk calculator, leaning back like one on its stand, so its face shows from above.
+  const D = 0.5;
+  const f = D / 2;
+  const slab = put(B, new THREE.Group(), { y: r.at(0.84), rx: -0.16 });
+  put(slab, solid(box(0.8, 1.04, D), toon(c, RIM)), {});
+  put(slab, solid(box(0.66, 0.32, 0.04), toon('#1f2a44'), { outline: 0.014 }), { y: 0.3, z: f });
+  put(slab, new THREE.Mesh(box(0.58, 0.24, 0.03), flat('#bfe08f')), { y: 0.3, z: f + 0.02 });
+  const eyes = put(slab, new THREE.Group(), { y: 0.33, z: f + 0.038 });
   for (const side of [-1, 1]) put(eyes, new THREE.Mesh(box(0.075, 0.11, 0.008), flat('#26361a')), { x: side * 0.13 });
   for (const [x, y, w] of [
     [0, 0.225, 0.14],
     [-0.085, 0.245, 0.03],
     [0.085, 0.245, 0.03],
   ])
-    put(slab, new THREE.Mesh(box(w, 0.028, 0.008), flat('#26361a')), { x, y, z: 0.218 });
+    put(slab, new THREE.Mesh(box(w, 0.028, 0.008), flat('#26361a')), { x, y, z: f + 0.038 });
   const key = cyl(0.058, 0.058, 0.05, 18);
   for (let row = 0; row < 4; row++)
     for (let col = 0; col < 3; col++) {
       const red = row === 3 && col === 2;
-      put(slab, solid(key, toon(red ? '#d3243a' : WHITE), { outline: 0.012 }), { x: (col - 1) * 0.22, y: 0.02 - row * 0.15, z: 0.19, rx: Math.PI / 2 });
+      put(slab, solid(key, toon(red ? '#d3243a' : WHITE), { outline: 0.012 }), { x: (col - 1) * 0.22, y: 0.02 - row * 0.15, z: f + 0.01, rx: Math.PI / 2 });
     }
   return finish(role, 'esya', r, { eyes, radius: 0.44 });
 }

@@ -72,7 +72,11 @@
       padding: 0.08rem 0.45rem 0.12rem; font-size: 0.85rem; line-height: 1.15;
     }
     .tag b { display: block; }
+    .tag i { font-style: normal; font-weight: 900; margin-right: 0.3em; }
     .tag small { color: var(--ink-soft); font-size: 0.75rem; }
+    /* At game distance the tag shrinks to the number and name, as it would under a player. */
+    body.far .tag { font-size: 0.8rem; padding: 0.1rem 0.4rem; }
+    body.far .tag small { display: none; }
   </style>
 </head>
 <body>

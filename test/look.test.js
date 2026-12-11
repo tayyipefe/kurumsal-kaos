@@ -59,7 +59,7 @@ test('the look test page, its modules and three.js are served', async () => {
     const page = await fetch(`${base}/gorunum-testi`);
     assert.equal(page.status, 200);
     assert.match(await page.text(), /gorunum-testi\.js/);
-    for (const file of ['/gorunum-testi.js', '/3d/characters.js', '/3d/toon.js', '/3d/office.js', '/3d/anim.js', '/vendor/three/three.module.js', '/vendor/three/three.core.js']) {
+    for (const file of ['/gorunum-testi.js', '/3d/characters.js', '/3d/toon.js', '/3d/office.js', '/3d/anim.js', '/3d/marker.js', '/vendor/three/three.module.js', '/vendor/three/three.core.js']) {
       const res = await fetch(base + file);
       assert.equal(res.status, 200, file);
       assert.match(res.headers.get('content-type'), /javascript/, file);
