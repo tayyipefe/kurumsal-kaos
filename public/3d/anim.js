@@ -22,6 +22,13 @@ export class Puppet {
     this.phase = seed * 1.7;
     this.blinkIn = 1.5 + (seed % 4) * 0.7;
     this.blinkT = 0;
+    this.extSquash = 1; // squash from the game rules (public/logic/squash.js), multiplied in
+    this.flail = false; // arms up, as when falling
+    this.dizzy = 0; // 0..1 wobble while stunned
+  }
+
+  setSquash(y) {
+    this.extSquash = y;
   }
 
   /** Short crouch, then a hop with stretch in the air and a squash on landing. */
@@ -66,14 +73,15 @@ export class Puppet {
 
     this.sv += (SPRING_K * (target - this.s) - SPRING_DAMP * this.sv) * dt;
     this.s = Math.min(1.45, Math.max(0.6, this.s + this.sv * dt));
-    const side = 1 / Math.sqrt(this.s);
+    const total = Math.min(1.5, Math.max(0.55, this.s * this.extSquash));
+    const side = 1 / Math.sqrt(total);
 
     this.walk += ((this.walking ? 1 : 0) - this.walk) * Math.min(1, dt * 6);
     this.phase += dt * 10 * this.walk;
     const step = Math.sin(this.phase);
     const bob = this.air ? 0 : Math.abs(step) * 0.07 * this.walk;
 
-    rig.squash.scale.set(side, this.s, side);
+    rig.squash.scale.set(side, total, side);
     rig.squash.position.y = this.y + bob;
 
     let push = 0;
@@ -85,13 +93,14 @@ export class Puppet {
     }
 
     rig.body.rotation.x = push * 0.3 + (this.air ? -0.08 : 0.06 * this.walk);
-    rig.body.rotation.z = step * 0.08 * this.walk;
+    rig.body.rotation.z = step * 0.08 * this.walk + Math.sin(t * 13 + this.seed) * 0.16 * this.dizzy;
+    const up = this.air || this.flail;
     for (const arm of rig.arms) {
       const s = arm.userData.side;
       const swing = -step * s * 0.6 * this.walk;
-      const flail = this.air ? -0.9 : 0;
+      const flail = up ? -0.9 + (this.flail ? Math.sin(t * 18 + s) * 0.5 : 0) : 0;
       arm.rotation.x = swing * (1 - push) - push * 1.5 + flail * 0.4;
-      arm.rotation.z = s * (0.32 + (this.air ? 0.7 : 0) + 0.05 * Math.sin(t * 2 + this.seed + s)) * (1 - push * 0.7);
+      arm.rotation.z = s * (0.32 + (up ? 0.7 : 0) + 0.05 * Math.sin(t * 2 + this.seed + s)) * (1 - push * 0.7);
     }
     rig.legs.forEach((leg, i) => {
       leg.rotation.x = (i ? 1 : -1) * step * 0.7 * this.walk + (this.air ? (i ? 0.35 : -0.2) : 0);

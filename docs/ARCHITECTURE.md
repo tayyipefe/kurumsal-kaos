@@ -219,7 +219,7 @@ Not: "daralan zeminde son kalan" genel bir oyun türü; isim, mekân, karakter v
 
 1. **Motor:** tarayıcıda 3B mi, Unity mi? *(Tarayıcıda 3B)*
 2. **İlk mini oyun:** Asansör Kavgası 3D olsun mu? *(Evet)*
-3. **Karakterler:** kendi tasarımımız mı, hazır ücretsiz model mi? *(Kendi tasarımımız; Adım 2'de iki örnek yan yana gösterilir)*
+3. **Karakterler:** kendi tasarımımız mı, hazır ücretsiz model mi? *(Kendi tasarımımız. Adım 2a'da iki örnek yan yana gösterildi; seçilen: **B, Ofis eşyaları**)*
 4. **İndirme izni:** three.js (MIT), CC0 ses paketleri ve gerekirse CC0 3B eşya paketleri. Her indirmeden önce sana tek cümleyle yine söylerim. *(İzin ver)*
 5. **Ekran:** oyunu bu laptopta mı oynayacaksın, yoksa laptopu HDMI ile TV'ye mi bağlayacaksın? *(1080p, 60 FPS hedefi ikisinde de aynı)*
 6. **Kumanda:** varsayılan kaydırma, eğme sonra isteğe bağlı olsun mu? *(Evet)*

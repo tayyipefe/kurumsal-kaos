@@ -44,4 +44,5 @@ Telefonlar eğme sensörünü yalnızca güvenli (HTTPS) sayfalarda verir. Şimd
 - Tek başına denemek: TV'de oda kodunu gör, sonra `node tools/bots.js ODAKODU 3 3000` ile 3 bot ekle.
 - 3B görünüm testi: tarayıcıda `http://localhost:3001/gorunum-testi`.
 - Fizik testi (Asansör Kavgası kuralları, 2B): tarayıcıda `http://localhost:3001/fizik-testi`. Belirli bir maçı tekrar görmek için sonuna `?tohum=7` gibi bir sayı ekle.
+- Asansör Kavgası 3B (botlarla): tarayıcıda `http://localhost:3001/asansor-testi`. Klavye: WASD veya oklar yürür, Boşluk omuz atar, R yeni maç. Tam ekran için F11. Aynı maçı tekrar görmek için `?tohum=7`.
 - Anlık kumandayı görmek: tarayıcıda `http://localhost:3001/kumanda-testi` aç, sonra `node tools/bots.js ODAKODU 3 3000 --kumanda`.
