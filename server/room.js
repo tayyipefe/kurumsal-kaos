@@ -4,6 +4,7 @@
 
 const crypto = require('crypto');
 const content = require('./content');
+const P = require('../public/shared/protocol');
 const { shuffle, pick, rankGroups } = require('./util');
 
 const GAMES = {
@@ -32,6 +33,10 @@ class Room {
       joinUrl: '',
       // Secret tasks start in this scored round (1 = the first), so the first round only teaches the basics.
       tasksFrom: 2,
+      // Live input: frames per second kept per phone; extra frames are dropped.
+      maxInputHz: 240,
+      // A TV with more than this many bytes waiting is slow: drop input frames to stay real-time.
+      tvBacklogBytes: 64 * 1024,
       ...given,
     };
     this.rng = this.opts.rng;
@@ -124,7 +129,7 @@ class Room {
         existing.connected = true;
         existing.lastJson = '';
         clearTimeout(existing.dropTimer);
-        conn.send(JSON.stringify({ t: 'joined', id: existing.id, token: existing.token, code: this.code }));
+        conn.send(JSON.stringify({ t: 'joined', id: existing.id, slot: existing.slot, token: existing.token, code: this.code }));
         this.markDirty();
         return existing;
       }
@@ -148,6 +153,8 @@ class Room {
     }
     const p = {
       id: `p${this.nextId++}`,
+      // Seat number 0-3 for live input frames; kept for the whole game, freed when the player leaves.
+      slot: this.freeSlot(),
       token: crypto.randomBytes(12).toString('hex'),
       name: clean,
       charId: null,
@@ -159,12 +166,50 @@ class Room {
       lastJson: '',
       dropTimer: null,
       stats: newStats(),
+      input: { windowStart: 0, count: 0, frames: 0, dropped: 0, bad: 0 },
     };
     this.players.push(p);
-    conn.send(JSON.stringify({ t: 'joined', id: p.id, token: p.token, code: this.code }));
+    conn.send(JSON.stringify({ t: 'joined', id: p.id, slot: p.slot, token: p.token, code: this.code }));
     this.pushNews(`${p.name} odaya katıldı.`);
     this.markDirty();
     return p;
+  }
+
+  freeSlot() {
+    for (let slot = 0; ; slot++) if (!this.players.some((p) => p.slot === slot)) return slot;
+  }
+
+  /**
+   * Hot path: one live input frame from a phone. No JSON and no parsing beyond a size check;
+   * the frame goes to every TV untouched behind a [0x81, slot] header.
+   */
+  onPhoneBinary(p, bytes) {
+    const st = p.input;
+    if (!P.isInputFrame(bytes)) {
+      st.bad++;
+      return;
+    }
+    const now = Date.now();
+    if (now - st.windowStart >= 1000) {
+      st.windowStart = now;
+      st.count = 0;
+    }
+    if (++st.count > this.opts.maxInputHz) {
+      st.dropped++;
+      return;
+    }
+    st.frames++;
+    if (!this.tvConns.size) return;
+    const out = Buffer.allocUnsafe(P.HOST_INPUT_SIZE);
+    out[0] = P.HOST_INPUT;
+    out[1] = p.slot;
+    out.set(bytes, 2);
+    for (const tv of this.tvConns) {
+      // A slow TV must not build a queue of stale input. Presses survive drops because
+      // frames carry running press counters, so only the newest frame matters.
+      if (tv.bufferedBytes > this.opts.tvBacklogBytes) st.dropped++;
+      else tv.sendBinary(out);
+    }
   }
 
   disconnect(p, conn) {
@@ -554,6 +599,7 @@ class Room {
     const hideLive = !!(r && r.moneyAtStart && (this.phase === 'roundIntro' || this.phase === 'play'));
     return this.players.map((p) => ({
       id: p.id,
+      slot: p.slot,
       name: p.name,
       charId: p.charId,
       money: hideLive && r.moneyAtStart.has(p.id) ? r.moneyAtStart.get(p.id) : p.money,

@@ -2,6 +2,7 @@
 // Test helpers: a fake phone / TV client built on Node's global WebSocket.
 
 const { createGameServer } = require('../server/hub');
+const P = require('../public/shared/protocol');
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -25,13 +26,23 @@ class FakeClient {
     this.state = null;
     this.waiters = [];
     this.onView = null;
+    this.binary = [];
+    this.onBinary = null;
     this.ws = new WebSocket(`ws://127.0.0.1:${port}/ws`);
+    this.ws.binaryType = 'arraybuffer';
     this.opened = new Promise((resolve, reject) => {
       this.ws.addEventListener('open', resolve, { once: true });
       this.ws.addEventListener('error', reject, { once: true });
     });
     this.ws.addEventListener('message', (ev) => {
-      const text = String(ev.data);
+      if (typeof ev.data !== 'string') {
+        const bytes = new Uint8Array(ev.data);
+        this.binary.push(bytes);
+        if (this.onBinary) this.onBinary(bytes);
+        this.check();
+        return;
+      }
+      const text = ev.data;
       const msg = JSON.parse(text);
       const phase = msg.t === 'state' ? msg.s.phase : this.state ? this.state.phase : '';
       this.raw.push({ phase, text });
@@ -48,6 +59,15 @@ class FakeClient {
 
   send(obj) {
     if (this.ws.readyState === 1) this.ws.send(JSON.stringify(obj));
+  }
+
+  sendBytes(bytes) {
+    if (this.ws.readyState === 1) this.ws.send(bytes);
+  }
+
+  /** One live input frame, as the phone sends it during a mini-game. */
+  sendInput(o) {
+    this.sendBytes(P.encodeInput(o));
   }
 
   check() {
@@ -114,4 +134,4 @@ async function phoneClient(port, code, name, label = name) {
   return ph;
 }
 
-module.exports = { FakeClient, startServer, tvClient, phoneClient, sleep, mulberry32 };
+module.exports = { FakeClient, startServer, tvClient, phoneClient, sleep, mulberry32, P };

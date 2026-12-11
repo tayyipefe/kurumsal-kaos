@@ -1,26 +1,26 @@
 'use strict';
-// Minimal RFC 6455 WebSocket server (text frames only). No dependencies, so the
-// game runs with a plain Node.js install and nothing has to be downloaded.
+// Minimal RFC 6455 WebSocket server with text and binary frames. No dependencies.
+// Tuned for tiny, frequent input frames: Nagle is off, each frame is written with
+// a single write() call, and the caller can see the socket backlog to drop stale data.
 
 const crypto = require('crypto');
 const { EventEmitter } = require('events');
 
 const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
-const MAX_PAYLOAD = 64 * 1024;
-const PING_EVERY_MS = 15000;
-const DEAD_AFTER_MS = 45000;
+const DEFAULTS = { maxPayload: 64 * 1024, pingEveryMs: 5000, deadAfterMs: 15000 };
 
 class WsConnection extends EventEmitter {
-  constructor(socket) {
+  constructor(socket, opts) {
     super();
     this.socket = socket;
+    this.opts = opts;
     this.buffer = Buffer.alloc(0);
     this.fragments = [];
     this.fragBytes = 0;
     this.fragOpcode = 0;
     this.open = true;
     this.lastSeen = Date.now();
-    socket.setNoDelay(true);
+    socket.setNoDelay(true); // never wait to batch small input frames
     socket.on('data', (d) => this._onData(d));
     socket.on('close', () => this._closed());
     // The HTTP server allows half-open sockets, so finish our side when the peer leaves.
@@ -32,6 +32,11 @@ class WsConnection extends EventEmitter {
       this._closed();
       socket.destroy();
     });
+  }
+
+  /** Bytes queued in the kernel/user-space write buffer and not yet sent. */
+  get bufferedBytes() {
+    return this.socket.writableLength;
   }
 
   _onData(chunk) {
@@ -56,13 +61,20 @@ class WsConnection extends EventEmitter {
         len = buf.readUInt32BE(6);
         off = 10;
       }
-      if (len > MAX_PAYLOAD) return this.close(1009);
-      if (!masked) return this.close(1002); // browsers always mask
+      if (len > this.opts.maxPayload) return this.close(1009);
+      if (!masked) return this.close(1002); // clients must mask (RFC 6455 5.1)
       if (buf.length < off + 4 + len) return;
-      const mask = buf.subarray(off, off + 4);
-      const payload = Buffer.from(buf.subarray(off + 4, off + 4 + len));
-      for (let i = 0; i < len; i++) payload[i] ^= mask[i & 3];
-      this.buffer = buf.subarray(off + 4 + len);
+      const m0 = buf[off];
+      const m1 = buf[off + 1];
+      const m2 = buf[off + 2];
+      const m3 = buf[off + 3];
+      const payload = Buffer.allocUnsafe(len);
+      const start = off + 4;
+      for (let i = 0; i < len; i++) {
+        const k = i & 3;
+        payload[i] = buf[start + i] ^ (k === 0 ? m0 : k === 1 ? m1 : k === 2 ? m2 : m3);
+      }
+      this.buffer = buf.subarray(start + len);
       this._onFrame(fin, opcode, payload);
     }
   }
@@ -81,6 +93,7 @@ class WsConnection extends EventEmitter {
         return;
       case 0x1:
       case 0x2:
+        if (this.fragments.length) return this.close(1002); // new message inside a fragmented one
         if (fin) return this._deliver(opcode, payload);
         this.fragOpcode = opcode;
         this.fragments = [payload];
@@ -90,7 +103,7 @@ class WsConnection extends EventEmitter {
         if (!this.fragments.length) return this.close(1002);
         this.fragments.push(payload);
         this.fragBytes += payload.length;
-        if (this.fragBytes > MAX_PAYLOAD) return this.close(1009);
+        if (this.fragBytes > this.opts.maxPayload) return this.close(1009);
         if (fin) {
           const data = Buffer.concat(this.fragments);
           this.fragments = [];
@@ -106,6 +119,7 @@ class WsConnection extends EventEmitter {
 
   _deliver(opcode, data) {
     if (opcode === 0x1) this.emit('message', data.toString('utf8'));
+    else this.emit('binary', data);
   }
 
   send(text) {
@@ -113,33 +127,37 @@ class WsConnection extends EventEmitter {
     this._sendFrame(0x1, Buffer.from(text, 'utf8'));
   }
 
+  sendBinary(bytes) {
+    if (!this.open) return;
+    this._sendFrame(0x2, bytes);
+  }
+
   _sendFrame(opcode, payload) {
     if (this.socket.destroyed) return;
     const len = payload.length;
-    let header;
-    if (len < 126) {
-      header = Buffer.from([0x80 | opcode, len]);
-    } else if (len < 65536) {
-      header = Buffer.alloc(4);
-      header[0] = 0x80 | opcode;
-      header[1] = 126;
-      header.writeUInt16BE(len, 2);
+    const head = len < 126 ? 2 : len < 65536 ? 4 : 10;
+    const frame = Buffer.allocUnsafe(head + len);
+    frame[0] = 0x80 | opcode;
+    if (head === 2) {
+      frame[1] = len;
+    } else if (head === 4) {
+      frame[1] = 126;
+      frame.writeUInt16BE(len, 2);
     } else {
-      header = Buffer.alloc(10);
-      header[0] = 0x80 | opcode;
-      header[1] = 127;
-      header.writeUInt32BE(0, 2);
-      header.writeUInt32BE(len, 6);
+      frame[1] = 127;
+      frame.writeUInt32BE(0, 2);
+      frame.writeUInt32BE(len, 6);
     }
+    if (len) frame.set(payload, head);
     try {
-      this.socket.write(Buffer.concat([header, payload]));
+      this.socket.write(frame);
     } catch {
       /* socket already gone */
     }
   }
 
   ping() {
-    if (Date.now() - this.lastSeen > DEAD_AFTER_MS) {
+    if (Date.now() - this.lastSeen > this.opts.deadAfterMs) {
       this.terminate();
       return;
     }
@@ -173,11 +191,12 @@ class WsConnection extends EventEmitter {
   }
 }
 
-function attachWebSocketServer(httpServer, path, onConnection) {
+function attachWebSocketServer(httpServer, path, onConnection, options = {}) {
+  const opts = { ...DEFAULTS, ...options };
   const conns = new Set();
   const pinger = setInterval(() => {
     for (const c of conns) c.ping();
-  }, PING_EVERY_MS);
+  }, opts.pingEveryMs);
   pinger.unref();
 
   httpServer.on('upgrade', (req, socket, head) => {
@@ -201,7 +220,7 @@ function attachWebSocketServer(httpServer, path, onConnection) {
         'Connection: Upgrade\r\n' +
         `Sec-WebSocket-Accept: ${accept}\r\n\r\n`
     );
-    const conn = new WsConnection(socket);
+    const conn = new WsConnection(socket, opts);
     conns.add(conn);
     conn.on('close', () => conns.delete(conn));
     onConnection(conn, req);
@@ -209,6 +228,9 @@ function attachWebSocketServer(httpServer, path, onConnection) {
   });
 
   return {
+    get size() {
+      return conns.size;
+    },
     closeAll() {
       clearInterval(pinger);
       for (const c of conns) c.terminate();

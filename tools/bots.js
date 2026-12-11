@@ -1,10 +1,15 @@
 'use strict';
 // Dev helper: adds bot players to a running room so you can try the game alone.
-// Usage: node tools/bots.js <ROOM CODE> [count=2] [port=3000]
+// Usage: node tools/bots.js <ROOM CODE> [count=2] [port=3000] [--kumanda]
+//   --kumanda  each bot also streams live input frames at 60 Hz (stick in circles, taps),
+//              to watch on the /kumanda-testi page.
 
-const [code, countArg, portArg] = process.argv.slice(2);
+const P = require('../public/shared/protocol');
+const argv = process.argv.slice(2);
+const streamInput = argv.includes('--kumanda');
+const [code, countArg, portArg] = argv.filter((a) => !a.startsWith('--'));
 if (!code) {
-  console.log('Kullanım: node tools/bots.js ODAKODU [bot sayısı] [port]');
+  console.log('Kullanım: node tools/bots.js ODAKODU [bot sayısı] [port] [--kumanda]');
   process.exit(1);
 }
 const count = Number(countArg) || 2;
@@ -12,6 +17,33 @@ const port = Number(portArg) || 3000;
 const NAMES = ['Bot Bülent', 'Bot Nur', 'Bot Cem'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const rnd = (a, b) => a + Math.random() * (b - a);
+
+/** Live input stream like a phone's controller: 60 frames a second, presses as running counters. */
+function startStream(ws, slot) {
+  let seq = 0;
+  let hits = 0;
+  let jumps = 0;
+  const t0 = Date.now();
+  const timer = setInterval(() => {
+    if (ws.readyState !== 1) return clearInterval(timer);
+    const t = (Date.now() - t0) / 1000 + slot * 1.7;
+    seq++;
+    if (seq % 45 === 0) hits++;
+    if (seq % 80 === 0) jumps++;
+    const holdHit = seq % 45 < 4;
+    ws.send(
+      P.encodeInput({
+        seq,
+        time: Date.now(),
+        x: Math.cos(t * 1.3),
+        y: Math.sin(t * 1.3),
+        buttons: holdHit ? P.BTN_HIT : 0,
+        hitCount: hits,
+        jumpCount: jumps,
+      })
+    );
+  }, 1000 / 60);
+}
 
 function bot(name) {
   const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`);
@@ -29,6 +61,7 @@ function bot(name) {
   ws.addEventListener('message', (ev) => {
     const m = JSON.parse(ev.data);
     if (m.t === 'error') console.log(name, 'hata:', m.msg);
+    if (m.t === 'joined' && streamInput) startStream(ws, m.slot);
     if (m.t !== 'view') return;
     const v = m.v;
     const r = v.roundNo;

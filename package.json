@@ -10,6 +10,9 @@
   },
   "scripts": {
     "start": "node server/index.js --open",
+    "start:https": "node server/index.js --https --open",
+    "cert": "node tools/make-cert.js",
+    "bots": "node tools/bots.js",
     "test": "node --test \"test/*.test.js\""
   }
 }

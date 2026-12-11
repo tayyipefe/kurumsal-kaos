@@ -2,7 +2,7 @@
 
 Telefonların kumanda olduğu, ofiste geçen bir parti oyunu. 2–4 kişi oynar. Bilgisayar ya da TV tarayıcısı oyunu gösterir, oyuncular aynı Wi-Fi'deki telefonlarından oda koduyla katılır. Telefona uygulama indirilmez.
 
-- **Oynamak için:** `BASLAT.bat` dosyasına çift tıkla. Kurallar [NASIL-OYNANIR.md](NASIL-OYNANIR.md) dosyasında.
+- **Oynamak için:** `BASLAT.bat` dosyasına çift tıkla. Kurulum [NASIL-KURULUR.md](NASIL-KURULUR.md), kurallar [NASIL-OYNANIR.md](NASIL-OYNANIR.md) dosyasında.
 - **Araştırma:** Telefonla oynanan PS4/PS5 parti oyunlarının listesi [ARASTIRMA.md](ARASTIRMA.md) dosyasında.
 
 ## Neler var
@@ -21,17 +21,36 @@ Telefonların kumanda olduğu, ofiste geçen bir parti oyunu. 2–4 kişi oynar.
 ## Teknik
 
 - Sadece Node.js (22 veya üstü) gerekir. **Hiç paket indirilmez**: WebSocket sunucusu ve QR üreticisi projenin içinde yazılı.
-- `server/`: HTTP ve WebSocket sunucusu, oda ve tur akışı, mini oyunların kuralları (`server/games/`).
-- `public/`: TV ekranı (`tv.html`) ve telefon ekranı (`phone.html`).
-- `test/`: Sahte TV ve telefon istemcileriyle uçtan uca bir oyun, kural testleri, lobi ve WebSocket testleri.
-- `tools/bots.js`: Tek başına denemek için odaya bot katar.
+- `server/`: tek sunucu.
+  - `hub.js`: web sayfaları ve bağlantılar.
+  - `room.js`: oda ve bölüm akışı, gizli görevler.
+  - `games/`: mini oyunların kuralları.
+  - TV ekranı yalnızca oyunun çalıştığı bilgisayarda açılabilir; başka web siteleri ve Wi-Fi'deki telefonlar TV olamaz.
+- **Anlık kumanda:** canlı mini oyunlarda telefon saniyede 60 kez 20 baytlık bir kumanda paketi yollar. Sunucu paketi oyuncunun koltuk numarasıyla TV'ye iletir (biçim: `public/shared/protocol.js`; ölçülen gecikme bu bilgisayarda p50 0,14 ms).
+- `public/`:
+  - `tv.html`: TV ekranı.
+  - `phone.html`: telefon ekranı.
+  - `kumanda-testi.html`: geliştirici sayfası; gelen kumanda verisini canlı gösterir.
+- `test/`: sahte TV ve telefon istemcileriyle uçtan uca bir oyun; kural, lobi, WebSocket, anlık kumanda, gecikme, güvenlik ve HTTPS testleri.
+- `tools/bots.js`: tek başına denemek için odaya bot katar (`--kumanda` ile botlar anlık kumanda da yollar).
+- `tools/make-cert.js`: HTTPS için bu bilgisayara özel sertifika üretir. HTTPS yalnızca telefonu eğerek oynamak için gerekir.
+- `docs/ARCHITECTURE.md`: birleştirme planı ve kararlar.
+- Unity'li Parti Brawler (`D:\parti-brawler`) arşivde duruyor. Sunucu parçaları ve testleri buraya taşındı.
 
 ```powershell
 npm test
 ```
 
 ```powershell
-node server/index.js --open --port 3000
+npm start
+```
+
+```powershell
+npm run cert
+```
+
+```powershell
+npm run start:https
 ```
 
 Lisans: MIT

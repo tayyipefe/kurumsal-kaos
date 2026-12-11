@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 240 150" width="720" height="450" role="img" aria-label="Big-Top Hoppity Hop taslağı">
+<defs>
+<filter id="w"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+<symbol id="an" viewBox="0 0 30 30"><circle class="f" cx="15" cy="17" r="10"/><circle class="f" cx="8" cy="7" r="4"/><circle class="f" cx="22" cy="7" r="4"/><circle cx="11.5" cy="15" r="1.4" fill="#1f3a5f"/><circle cx="18.5" cy="15" r="1.4" fill="#1f3a5f"/><path class="s" d="M12 20q3 3 6 0"/></symbol>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#1f3a5f" stroke-width="1.6" stroke-linecap="round"/></marker>
+<style>
+.s{fill:none;stroke:#1f3a5f;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.r{fill:none;stroke:#d6453d;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.g{fill:none;stroke:#3d8b5a;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.f{fill:#f2c94c;stroke:#1f3a5f;stroke-width:2}
+.t{font-family:Caveat,"Segoe Print","Comic Sans MS",cursive;font-size:15px;fill:#1f3a5f}
+.tr{font-family:Caveat,"Segoe Print","Comic Sans MS",cursive;font-size:15px;fill:#d6453d}
+.d{stroke-dasharray:5 5}
+</style>
+</defs>
+<rect width="100%" height="100%" fill="#fbfaf4"/>
+<g filter="url(#w)">
+<path class="s" d="M5 138l8 -14l8 14l8 -14l8 14l8 -14l8 14l8 -14l8 14l8 -14l8 14l8 -14l8 14l8 -14l8 14l8 -14l8 14l8 -14l8 14l8 -14l8 14l8 -14l8 14l8 -14l8 14"/>
+<circle class="s" cx="55" cy="80" r="16"/><use href="#an" x="43" y="48" width="24" height="24"/>
+<circle class="s" cx="130" cy="95" r="16"/><use href="#an" x="118" y="63" width="24" height="24"/>
+<circle class="s" cx="195" cy="60" r="16"/><use href="#an" x="183" y="28" width="24" height="24"/>
+<path class="r d" d="M55 40q10 -25 25 0" marker-end="url(#ar)"/><text class="t" x="5" y="20">sirk sahnesi</text><text class="tr" x="75" y="145" font-size="13">dikenler!</text></g>
+</svg>

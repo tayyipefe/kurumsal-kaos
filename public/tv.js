@@ -6,6 +6,7 @@
   const stage = $('stage');
 
   let ws = null;
+  let refused = false; // set when the server refuses this screen as a TV; stops reconnecting
   let S = null;
   let room = null;
   let deadline = 0;
@@ -79,6 +80,7 @@
   // ---------------- connection ----------------
   function connect() {
     ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+    ws.binaryType = 'arraybuffer';
     ws.onopen = () => {
       $('conn').classList.remove('show');
       let saved = null;
@@ -89,15 +91,27 @@
       }
       ws.send(JSON.stringify({ t: 'tv', code: saved && saved.code, key: saved && saved.key }));
     };
-    ws.onmessage = (ev) => onMsg(JSON.parse(ev.data));
+    ws.onmessage = (ev) => {
+      // Live input frames (22 bytes each) are for live mini-games; screens that use them define input().
+      if (typeof ev.data !== 'string') {
+        if (screen && screen.input) screen.input(new Uint8Array(ev.data));
+        return;
+      }
+      onMsg(JSON.parse(ev.data));
+    };
     ws.onclose = () => {
       $('conn').classList.add('show');
-      setTimeout(connect, 1000);
+      if (!refused) setTimeout(connect, 1000);
     };
   }
 
   function onMsg(m) {
-    if (m.t === 'tvRoom') {
+    if (m.t === 'error') {
+      // The TV screen only opens on the computer that runs the game.
+      refused = true;
+      $('conn').textContent = m.msg;
+      $('conn').classList.add('show');
+    } else if (m.t === 'tvRoom') {
       room = m;
       sessionStorage.setItem('kk_tv', JSON.stringify({ code: m.code, key: m.key }));
       screenKey = '';

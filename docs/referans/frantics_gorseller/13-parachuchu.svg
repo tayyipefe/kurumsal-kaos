@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 240 150" width="720" height="450" role="img" aria-label="Parachuchu taslağı">
+<defs>
+<filter id="w"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+<symbol id="an" viewBox="0 0 30 30"><circle class="f" cx="15" cy="17" r="10"/><circle class="f" cx="8" cy="7" r="4"/><circle class="f" cx="22" cy="7" r="4"/><circle cx="11.5" cy="15" r="1.4" fill="#1f3a5f"/><circle cx="18.5" cy="15" r="1.4" fill="#1f3a5f"/><path class="s" d="M12 20q3 3 6 0"/></symbol>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#1f3a5f" stroke-width="1.6" stroke-linecap="round"/></marker>
+<style>
+.s{fill:none;stroke:#1f3a5f;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.r{fill:none;stroke:#d6453d;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.g{fill:none;stroke:#3d8b5a;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.f{fill:#f2c94c;stroke:#1f3a5f;stroke-width:2}
+.t{font-family:Caveat,"Segoe Print","Comic Sans MS",cursive;font-size:15px;fill:#1f3a5f}
+.tr{font-family:Caveat,"Segoe Print","Comic Sans MS",cursive;font-size:15px;fill:#d6453d}
+.d{stroke-dasharray:5 5}
+</style>
+</defs>
+<rect width="100%" height="100%" fill="#fbfaf4"/>
+<g filter="url(#w)">
+<path class="s" d="M70 20q50 -35 100 0q-20 12 -50 0q-30 12 -50 0z"/><path class="s" d="M80 24l38 60M120 24v60M165 24l-38 60"/>
+<use href="#an" x="106" y="82" width="28" height="28"/>
+<circle class="f" cx="55" cy="75" r="7"/><circle class="f" cx="190" cy="55" r="7"/>
+<path class="s" d="M5 138h230"/><path class="r" d="M40 138q8 -14 16 0M190 138q8 -14 16 0"/>
+<text class="tr" x="130" y="130">yere çarpmadan aç!</text></g>
+</svg>

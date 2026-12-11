@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kurumsal Kaos — Kumanda testi</title>
+    <style>
+      :root {
+        --bg: #101219;
+        --card: #1b1f2c;
+        --ink: #eef0f6;
+        --muted: #8a91a8;
+        --accent: #ffc93c;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+      }
+      header {
+        display: flex;
+        gap: 24px;
+        align-items: center;
+        padding: 16px 24px;
+        background: #0b0d13;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 1.2rem;
+        color: var(--accent);
+      }
+      #status {
+        color: var(--muted);
+      }
+      main {
+        display: grid;
+        grid-template-columns: 300px 1fr;
+        gap: 20px;
+        padding: 20px 24px;
+      }
+      .join {
+        background: #fff;
+        color: #111;
+        border-radius: 16px;
+        padding: 16px;
+        text-align: center;
+      }
+      .join .code {
+        font-size: 3rem;
+        font-weight: 900;
+        letter-spacing: 0.25em;
+      }
+      .join .url {
+        font-size: 0.85rem;
+        word-break: break-all;
+      }
+      #qr svg {
+        width: 100%;
+        height: auto;
+      }
+      .side label {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-top: 14px;
+        color: var(--muted);
+      }
+      canvas {
+        width: 100%;
+        height: 420px;
+        background: #161a26;
+        border-radius: 16px;
+        display: block;
+      }
+      #seats {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 14px;
+        margin-top: 16px;
+      }
+      .seat {
+        background: var(--card);
+        border-radius: 14px;
+        padding: 12px 14px;
+        border-left: 6px solid var(--c, #555);
+        font-size: 0.9rem;
+      }
+      .seat.off {
+        opacity: 0.45;
+      }
+      .seat h3 {
+        margin: 0 0 6px;
+        font-size: 1rem;
+      }
+      .seat .row {
+        display: flex;
+        justify-content: space-between;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .seat .row b {
+        color: var(--ink);
+      }
+      .btns {
+        display: flex;
+        gap: 6px;
+        margin: 6px 0;
+      }
+      .pill {
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: #2b3043;
+        color: var(--muted);
+        font-weight: 800;
+        font-size: 0.8rem;
+      }
+      .pill.on {
+        background: var(--accent);
+        color: #111;
+      }
+      .seat button {
+        margin-top: 8px;
+        margin-right: 6px;
+        font: inherit;
+        font-size: 0.8rem;
+        border: 0;
+        border-radius: 8px;
+        padding: 6px 10px;
+        background: #2b3043;
+        color: var(--ink);
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>KURUMSAL KAOS · Kumanda testi</h1>
+      <span id="status">Bağlanıyor…</span>
+    </header>
+    <main>
+      <aside class="side">
+        <div class="join">
+          <div class="code" id="code">····</div>
+          <div id="qr"></div>
+          <div class="url" id="url"></div>
+        </div>
+        <p style="color: var(--muted); font-size: 0.85rem">
+          Geliştirici sayfası: telefonlardan gelen anlık kumanda verisini canlı gösterir (gecikme, kayıp, basışlar).
+          Oyun için bu sayfayı değil <b>/tv</b> ekranını aç.
+        </p>
+      </aside>
+      <section>
+        <canvas id="arena" width="1200" height="420"></canvas>
+        <div id="seats"></div>
+      </section>
+    </main>
+    <script src="/shared/protocol.js"></script>
+    <script src="/kumanda-testi.js"></script>
+  </body>
+</html>

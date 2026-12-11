@@ -1,3 +1,6 @@
 node_modules/
 *.log
 *.pgm
+# Self-signed HTTPS certificate: made per machine by tools/make-cert.js, never shared.
+certs/
+*.pem
