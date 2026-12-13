@@ -4,7 +4,8 @@
 // made of carpet tiles that shake and drop away from the edges inward.
 // Browser only: several surfaces are painted on canvases.
 import * as THREE from '../vendor/three/three.module.js';
-import { toon, solid, INK, setOutlineViewport } from './toon.js';
+import { toon, solid, INK, setOutlineViewport, instancedSolid, mergeParts } from './toon.js';
+import { QUALITY } from './quality.js';
 import { buildCharacter } from './characters.js';
 import { Puppet } from './anim.js';
 import { playerMarker } from './marker.js';
@@ -16,6 +17,7 @@ const FLOOR_H = 3.6; // one storey of the tower
 const RISE = 0.9; // m/s the lift climbs: the shaft walls slide down
 const SLAB = 0.26; // tile thickness
 const SEGMENTS = 6;
+const PLATE_Y = 3.05; // floor plate above a landing's slab
 
 const angleTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
@@ -192,34 +194,69 @@ function buildShaft(game) {
 
   // Storeys passing by: a slab band on all three walls, a landing door and its floor plate,
   // and a caged work lamp. Segments are reused from the bottom to the top as the lift climbs.
+  // The storeys are all alike, so their parts are merged once and drawn as six copies:
+  // one draw call per material for all of them (and one for their ink) instead of one per part.
   const slabMat = toon('#596176');
   const doorMat = toon('#b9c2ce');
   const frameMat = toon('#3a4458');
   const lampMat = toon('#ffe7a3', { emissive: '#ffcf5a' });
+  const at = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z);
+  const parts = [{ geometry: new THREE.BoxGeometry(sx * 2, 0.42, 0.18), matrix: at(0, 0, bz + 0.09), slot: 0 }];
+  for (const side of [-1, 1]) {
+    parts.push({ geometry: new THREE.BoxGeometry(0.18, 0.42, fz - bz), matrix: at(side * (sx - 0.09), 0, (fz + bz) / 2), slot: 0 });
+    parts.push({ geometry: new THREE.BoxGeometry(0.12, 0.3, 0.3), matrix: at(side * (sx - 0.08), 1.9, bz + 3.2), slot: 1 });
+  }
+  parts.push({ geometry: new THREE.BoxGeometry(2.3, 2.5, 0.12), matrix: at(0, 1.5, bz + 0.06), slot: 2 });
+  // Doors had a 0.015 line, the rest 0.02: one hull of 0.02 with the doors' line scaled down.
+  for (const side of [-1, 1]) parts.push({ geometry: new THREE.BoxGeometry(0.98, 2.3, 0.08), matrix: at(side * 0.51, 1.45, bz + 0.14), slot: 3, ink: 0.75 });
+  const storeyGeo = mergeParts(parts);
+  for (const part of parts) part.geometry.dispose();
+  const storeys = instancedSolid(storeyGeo, [slabMat, lampMat, frameMat, doorMat], SEGMENTS, { outline: 0.02, castShadow: true });
+  group.add(storeys);
   const segments = [];
   for (let i = 0; i < SEGMENTS; i++) {
+    // The group only holds the plate (each storey has its own number); its matrix places the
+    // storey's copy in `storeys`.
     const s = new THREE.Group();
-    s.add(solid(new THREE.BoxGeometry(sx * 2, 0.42, 0.18), slabMat, { y: 0, z: bz + 0.09, outline: 0.02 }));
-    for (const side of [-1, 1]) {
-      const band = solid(new THREE.BoxGeometry(0.18, 0.42, fz - bz), slabMat, { x: side * (sx - 0.09), z: (fz + bz) / 2, outline: 0.02 });
-      s.add(band);
-      s.add(solid(new THREE.BoxGeometry(0.12, 0.3, 0.3), lampMat, { x: side * (sx - 0.08), y: 1.9, z: bz + 3.2, outline: 0.02 }));
-    }
-    s.add(solid(new THREE.BoxGeometry(2.3, 2.5, 0.12), frameMat, { y: 1.5, z: bz + 0.06, outline: 0.02 }));
-    for (const side of [-1, 1]) s.add(solid(new THREE.BoxGeometry(0.98, 2.3, 0.08), doorMat, { x: side * 0.51, y: 1.45, z: bz + 0.14, outline: 0.015 }));
     const plateMat = new THREE.MeshBasicMaterial({ map: plateTexture(i + 1) });
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.45), plateMat);
-    plate.position.set(0, 3.05, bz + 0.13);
+    plate.position.set(0, PLATE_Y, bz + 0.13);
     s.add(plate);
     s.userData = { plateMat, floor: i + 1 };
     group.add(s);
     segments.push(s);
   }
-  return { group, segments, concrete, sx, bz };
+  return { group, segments, storeys, concrete, sx, bz };
 }
 
 // ---------------- the lift floor ----------------
 
+/**
+ * A tile as one box with its faces in draw groups: 0 the top (carpet or hazard stripes),
+ * 1 the sides, and with `under` 2 the bottom (seen only when a tile tumbles down).
+ */
+function tileGeometry(size, under) {
+  const box = new THREE.BoxGeometry(size, SLAB, size);
+  const idx = box.index.array;
+  const face = (f) => Array.from(idx.slice(f * 6, f * 6 + 6)); // +x, -x, +y, -y, +z, -z
+  const sides = [0, 1, 4, 5].flatMap(face);
+  const order = under ? [face(2), sides, face(3)] : [face(2), [...sides, ...face(3)]];
+  box.setIndex(order.flat());
+  box.clearGroups();
+  let start = 0;
+  order.forEach((list, i) => {
+    box.addGroup(start, list.length, i);
+    start += list.length;
+  });
+  return box;
+}
+
+/**
+ * The 48 floor tiles draw as four instanced meshes (a few draw calls instead of ~340):
+ * solid tiles in two carpet shades (checkerboard), shaking tiles with blinking stripes,
+ * and dropped tiles tumbling down. Each tile keeps a transform of its own in `tile.mesh`
+ * (not drawn itself); update() copies the transforms into the right instanced mesh.
+ */
 function buildFloor(game) {
   const group = new THREE.Group();
   const side = toon('#8792a8');
@@ -227,15 +264,21 @@ function buildFloor(game) {
   const tops = [carpetTexture('#8c9bb3', 'rgba(40,52,78,0.13)'), carpetTexture('#7f8ea8', 'rgba(40,52,78,0.13)')].map((map) => toon('#ffffff', { map }));
   const hazard = [hazardTexture(true), hazardTexture(false)].map((map) => toon('#ffffff', { map }));
   const size = game.rules.tile - 0.035;
-  const geo = new THREE.BoxGeometry(size, SLAB, size);
+  const solidGeo = tileGeometry(size, false);
+  const looseGeo = tileGeometry(size, true);
+  const n = game.tiles.length;
+  const layers = {
+    solid: [0, 1].map((k) => instancedSolid(solidGeo, [tops[k], side], n, { outline: 0.02 })),
+    warn: instancedSolid(looseGeo, [hazard[0], side, under], n, { outline: 0.02 }),
+    fall: instancedSolid(looseGeo, [hazard[1], side, under], n, { outline: 0.02 }),
+  };
+  group.add(...layers.solid, layers.warn, layers.fall);
   const tiles = game.tiles.map((t) => {
-    const base = [side, side, tops[(t.c + t.r) % 2], under, side, side];
-    const mesh = solid(geo, base.slice(), { x: t.x, y: -SLAB / 2, z: t.z, outline: 0.02 });
-    mesh.castShadow = false;
-    group.add(mesh);
-    return { t, mesh, base, vy: 0, spin: new THREE.Vector3(), dropped: false, gone: false };
+    const mesh = new THREE.Object3D();
+    mesh.position.set(t.x, -SLAB / 2, t.z);
+    return { t, mesh, shade: (t.c + t.r) % 2, vy: 0, spin: new THREE.Vector3(), dropped: false, gone: false };
   });
-  return { group, tiles, hazard };
+  return { group, tiles, hazard, layers };
 }
 
 // ---------------- characters ----------------
@@ -389,9 +432,9 @@ class Effects {
 
 export class AsansorScene {
   /**
-   * @param {{ game: import('../logic/asansor.js').AsansorGame, players: Array<{ id: any, number: number, role: string }> }} opts
+   * @param {{ game: import('../logic/asansor.js').AsansorGame, players: Array<{ id: any, number: number, role: string }>, quality?: 'yuksek'|'dusuk' }} opts
    */
-  constructor({ game, players }) {
+  constructor({ game, players, quality = 'yuksek' }) {
     this.game = game;
     this.scene = new THREE.Scene();
     const bg = new THREE.Color('#141a2b');
@@ -404,6 +447,7 @@ export class AsansorScene {
     this.floor = buildFloor(game);
     this.scene.add(this.floor.group);
     this.lights();
+    this.setQuality(quality);
 
     this.actors = game.bodies.map((b, i) => {
       const p = players.find((q) => q.id === b.id) || { id: b.id, number: i + 1, role: 'stajyer' };
@@ -439,9 +483,26 @@ export class AsansorScene {
     key.shadow.bias = -0.0006;
     key.shadow.normalBias = 0.025;
     this.scene.add(key, key.target);
+    this.key = key;
     const fill = new THREE.DirectionalLight('#8fb0ff', 0.55);
     fill.position.set(7, 4, 6);
     this.scene.add(fill);
+  }
+
+  /** 'yuksek' or 'dusuk' (see quality.js): on "düşük" the sun casts no shadows. */
+  setQuality(q) {
+    const preset = QUALITY[q] || QUALITY.yuksek;
+    this.quality = QUALITY[q] ? q : 'yuksek';
+    if (this.key.castShadow === preset.shadows) return;
+    this.key.castShadow = preset.shadows;
+    if (!preset.shadows && this.key.shadow.map) {
+      this.key.shadow.map.dispose();
+      this.key.shadow.map = null;
+    }
+    // Materials compiled with (or without) shadow code must be rebuilt.
+    this.scene.traverse((o) => {
+      for (const m of [].concat(o.material || [])) m.needsUpdate = true;
+    });
   }
 
   resize(width, height, pixelRatio = 1) {
@@ -481,6 +542,20 @@ export class AsansorScene {
     return this.actors.find((a) => a.body.id === id);
   }
 
+  /**
+   * The floor the lift is at, as the plates on the shaft wall show it: the highest plate
+   * at or below the lift floor. The 45-degree camera looks down the shaft, so this is the
+   * plate in view right behind the players (the one above is mostly out of the picture).
+   * HUDs must use this, not topFloor (the newest segment, two plates higher).
+   */
+  currentFloor() {
+    let best = -Infinity;
+    for (const s of this.shaft.segments) {
+      if (s.position.y + PLATE_Y <= 0 && s.userData.floor > best) best = s.userData.floor;
+    }
+    return Number.isFinite(best) ? best : 1;
+  }
+
   shake(amount) {
     this.shakeAmp = Math.max(this.shakeAmp, amount);
     this.shakeT = 0.3;
@@ -494,7 +569,8 @@ export class AsansorScene {
     // The lift climbs: walls slide down, storeys are reused from the bottom.
     this.climb += RISE * dt;
     this.shaft.concrete.offset.y = -(this.climb / (40 / 12)) % 1;
-    for (const s of this.shaft.segments) {
+    const storeys = this.shaft.storeys;
+    this.shaft.segments.forEach((s, i) => {
       let y = s.userData.floor * FLOOR_H - 1.2 - this.climb - FLOOR_H * 3;
       if (y < -FLOOR_H * 3) {
         this.topFloor++;
@@ -504,24 +580,31 @@ export class AsansorScene {
         y = s.userData.floor * FLOOR_H - 1.2 - this.climb - FLOOR_H * 3;
       }
       s.position.y = y;
-    }
+      s.updateMatrix();
+      storeys.setMatrixAt(i, s.matrix);
+    });
+    storeys.userData.sync(this.shaft.segments.length);
 
     // Tiles follow the rules' state; shaking ones blink, dropped ones fall away.
     const blink = Math.floor(t / 0.12) % 2;
+    const L = this.floor.layers;
+    L.warn.material[0] = this.floor.hazard[blink];
+    const counts = { s0: 0, s1: 0, warn: 0, fall: 0 };
     for (const tile of this.floor.tiles) {
       if (tile.gone) continue;
       const m = tile.mesh;
+      let layer;
+      let key;
       if (tile.t.state === TILE.WARN) {
-        m.material[2] = this.floor.hazard[blink];
         m.position.x = tile.t.x + Math.sin(t * 47 + tile.t.i) * 0.025;
         m.position.y = -SLAB / 2 + Math.sin(t * 61 + tile.t.i * 2) * 0.012;
         m.rotation.z = Math.sin(t * 39 + tile.t.i) * 0.02;
+        [layer, key] = [L.warn, 'warn'];
       } else if (tile.t.state === TILE.GONE) {
         if (!tile.dropped) {
           tile.dropped = true;
           tile.vy = 0;
           tile.spin.set((Math.random() - 0.5) * 3, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 3);
-          m.material[2] = this.floor.hazard[1];
         }
         tile.vy -= 20 * dt;
         m.position.y += tile.vy * dt;
@@ -531,9 +614,19 @@ export class AsansorScene {
         if (m.position.y < -26) {
           tile.gone = true;
           m.visible = false;
+          continue;
         }
+        [layer, key] = [L.fall, 'fall'];
+      } else {
+        [layer, key] = tile.shade ? [L.solid[1], 's1'] : [L.solid[0], 's0'];
       }
+      m.updateMatrix();
+      layer.setMatrixAt(counts[key]++, m.matrix);
     }
+    L.solid[0].userData.sync(counts.s0);
+    L.solid[1].userData.sync(counts.s1);
+    L.warn.userData.sync(counts.warn);
+    L.fall.userData.sync(counts.fall);
 
     const alpha = g.alpha;
     // Victory hops for whoever is left standing at the end.
@@ -629,6 +722,7 @@ export class AsansorScene {
     };
     this.scene.traverse((o) => {
       if (o.isLight && o.dispose) o.dispose(); // shadow maps
+      if (o.isInstancedMesh) o.dispose(); // per-copy matrices
       free(o.geometry);
       for (const m of [].concat(o.material || [])) freeMaterial(m);
     });

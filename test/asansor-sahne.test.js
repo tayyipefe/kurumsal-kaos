@@ -69,7 +69,34 @@ test('the TV scene follows whole bot matches and keeps standing players on scree
       if (tile.t.state === TILE.SOLID) assert.equal(tile.mesh.position.y, -0.13, `seed ${seed}: solid tile ${tile.t.i} moved`);
       if (tile.t.state === TILE.WARN) assert.ok(Math.abs(tile.mesh.position.y + 0.13) < 0.02, `seed ${seed}: shaking tile ${tile.t.i} left its place`);
     }
+    // The tiles draw as copies in a few instanced meshes: one copy per tile still on screen,
+    // each where its own transform says, and the storeys as one copy per shaft segment.
+    const L = view.floor.layers;
+    const layers = [...L.solid, L.warn, L.fall];
+    const copies = layers.reduce((n, m) => n + m.count, 0);
+    assert.equal(copies, view.floor.tiles.filter((x) => !x.gone).length, `seed ${seed}: tile copies`);
+    const mat = new THREE.Matrix4();
+    const shaking = view.floor.tiles.filter((x) => x.t.state === TILE.WARN);
+    shaking.forEach((x, k) => {
+      L.warn.getMatrixAt(k, mat);
+      assert.ok(mat.elements.every((e, j) => Math.abs(e - x.mesh.matrix.elements[j]) < 1e-5), `seed ${seed}: shaking tile ${x.t.i} drawn elsewhere`);
+    });
+    for (const m of layers) assert.equal(m.children[0].count, m.count, `seed ${seed}: ink hull copies`);
+    assert.equal(view.shaft.storeys.count, view.shaft.segments.length, `seed ${seed}: storey copies`);
     for (const a of view.actors) assert.equal(a.ch.root.visible, a.body.state !== 'out', `seed ${seed}: player ${a.body.id}`);
+    // The floor number the HUD shows is the plate the winner shot shows (owner's 2c note:
+    // the HUD said "Kat 10" over a "KAT 9" plate).
+    view.camera.updateMatrixWorld();
+    const shown = view.currentFloor();
+    const seg = view.shaft.segments.find((x) => x.userData.floor === shown);
+    assert.ok(seg, `seed ${seed}: no plate for floor ${shown}`);
+    seg.updateMatrixWorld(true);
+    const plate = seg.children.find((c) => c.geometry && c.geometry.type === 'PlaneGeometry');
+    plate.getWorldPosition(v);
+    assert.ok(v.y <= 0, `seed ${seed}: floor ${shown} plate is above the lift floor`);
+    v.project(view.camera);
+    assert.ok(Math.abs(v.x) < 1 && Math.abs(v.y) < 1, `seed ${seed}: plate ${shown} is not in the winner shot (${v.x.toFixed(2)}, ${v.y.toFixed(2)})`);
+    assert.ok(shown >= 3, `seed ${seed}: the lift starts at floor 3 and only climbs`);
     assert.ok(view.effects.items.length < 40, `seed ${seed}: ${view.effects.items.length} effects left over`);
     view.dispose();
   }
@@ -89,7 +116,7 @@ test('the elevator test page and its modules are served', async () => {
     const page = await fetch(`${base}/asansor-testi`);
     assert.equal(page.status, 200);
     assert.match(await page.text(), /asansor-testi\.js/);
-    for (const file of ['/asansor-testi.js', '/3d/asansor-scene.js', '/3d/anim.js', '/3d/marker.js', '/logic/asansor.js', '/logic/bot.js']) {
+    for (const file of ['/asansor-testi.js', '/3d/asansor-scene.js', '/3d/anim.js', '/3d/marker.js', '/3d/quality.js', '/logic/asansor.js', '/logic/bot.js']) {
       const res = await fetch(base + file);
       assert.equal(res.status, 200, file);
       assert.match(res.headers.get('content-type'), /javascript/, file);

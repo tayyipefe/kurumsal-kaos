@@ -3,6 +3,9 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const P = require('../public/shared/protocol');
 const { startServer, tvClient, phoneClient, sleep } = require('./helpers');
 
 const SCALE = 0.05;
@@ -68,10 +71,16 @@ function attachBot(ph, style) {
         }
         break;
       case 'asansor':
+        // The live controller: 20-byte input frames, a stick and a press counter.
         if (v.sub === 'fight' && !v.out) {
           once('move', () => {
-            ph.send({ t: 'input', a: 'move', dir: style.dir });
-            ph.shover = setInterval(() => ph.send({ t: 'input', a: 'shove' }), 60);
+            let seq = 0;
+            let hits = 0;
+            ph.shover = setInterval(() => {
+              seq = (seq + 1) & 0xffff;
+              if (seq % 4 === 0) hits = (hits + 1) & 255;
+              ph.sendInput({ seq, x: style.dir * 0.8, y: style.dir * 0.3, hitCount: hits });
+            }, 16);
           });
         }
         break;
@@ -99,11 +108,52 @@ function attachBot(ph, style) {
         once(`gsplash${r}`, () => ph.send({ t: 'splash', target: v.gossip.splashTargets[0].id }));
       }
     }
-    if (v.screen !== 'asansor' && ph.shover) {
+    if ((v.screen !== 'asansor' || v.out) && ph.shover) {
       clearInterval(ph.shover);
       ph.shover = null;
     }
   };
+}
+
+// The lead TV runs the live Asansör match like public/tv-asansor.js does: the rules step
+// from the newest relayed frame of each seat, and what happens goes back to the server.
+// Fast-forwarded: about 15 match seconds per real second.
+async function runAsansorOnTv(tv) {
+  const { AsansorGame, STEP } = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'logic', 'asansor.js')).href);
+  const s = tv.state;
+  const match = s.game.match;
+  const ids = s.game.roster.map((r) => r.id).filter((id) => !s.game.out.includes(id));
+  const bySlot = new Map(s.game.roster.map((r) => [r.number - 1, r.id]));
+  const game = new AsansorGame({ players: ids, seed: (s.game.seed + match * 7919) >>> 0 });
+  const inputs = new Map();
+  tv.onBinary = (bytes) => {
+    const f = P.decodeHostFrame(bytes);
+    if (f && bySlot.has(f.slot)) inputs.set(bySlot.get(f.slot), f);
+  };
+  const report = { relayed: 0, events: [] };
+  await new Promise((resolve) => {
+    const timer = setInterval(() => {
+      for (let k = 0; k < 15; k++) {
+        for (const b of game.bodies) game.setInput(b.id, inputs.get(b.id) || { x: 0, y: 0 });
+        game.step(STEP);
+        for (const e of game.drainEvents()) {
+          report.events.push(e.type);
+          if (e.type === 'go') tv.send({ t: 'live', a: 'go', match });
+          else if (e.type === 'hit') tv.send({ t: 'live', a: 'hit', match, id: e.id });
+          else if (e.type === 'fall') tv.send({ t: 'live', a: 'fall', match, id: e.id, by: e.by, step: game.steps });
+          else if (e.type === 'end') {
+            tv.send({ t: 'live', a: 'end', match, ranking: e.ranking });
+            clearInterval(timer);
+            resolve();
+            return;
+          }
+        }
+      }
+    }, 16);
+  });
+  report.relayed = inputs.size;
+  tv.onBinary = null;
+  return report;
 }
 
 test('four phones play a whole game end to end', { timeout: 90000 }, async () => {
@@ -216,10 +266,14 @@ test('four phones play a whole game end to end', { timeout: 90000 }, async () =>
     const sold = tv.state.results.sales.filter((s) => s.price).length;
     assert.equal(ownedItems, sold, 'every sold item belongs to someone');
 
-    // Asansör: real-time shoving until one remains.
-    await tv.waitFor((c) => c.msgs.some((m) => m.t === 'tick' && m.g === 'asansor'), 15000, 'asansor ticks');
+    // Asansör: the TV runs the live match from the phones' input frames and reports it.
+    await tv.waitFor((c) => c.state.phase === 'play' && c.state.game && c.state.game.key === 'asansor', 15000, 'asansor play');
+    const live = await runAsansorOnTv(tv);
+    assert.equal(live.relayed, 4, "every phone's live frames reached the TV");
+    assert.ok(live.events.includes('fall'), 'somebody fell');
     await tv.waitFor((c) => c.state.phase === 'results' && c.state.results.key === 'asansor', 20000, 'asansor results');
     assert.equal(tv.state.results.rows.length, 4);
+    assert.ok(phones.every((p) => !p.shover), 'controllers stop sending after the match');
 
     // Final and game over.
     await tv.waitFor((c) => c.state.phase === 'roundIntro' && c.state.round.key === 'final', 10000, 'final intro');
