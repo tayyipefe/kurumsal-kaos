@@ -1,228 +1,185 @@
 'use strict';
-// Mini-game 3: "Asansör Kavgası". Real-time 1D shoving on an elevator floor
-// that keeps shrinking. Whoever falls off is out and becomes a gossip.
+// Mini-game: "Asansör Kavgası" (3D). The TV runs the live match: the rules in
+// public/logic/asansor.js and the 3D scene, driven by the phones' live input frames that
+// room.onPhoneBinary relays. This side is the director's part: who is still standing, who
+// pushed whom off, gossip (eliminated players), and the final ranking.
+//
+// Only the lead TV (the first one connected) reports. If it goes away mid-match, the match
+// number goes up and the next TV starts a fresh match among the players still standing;
+// reports carry the match number, so a late report from an old match is ignored.
 
-const { rankGroups } = require('../util');
+// The match is at most readyTime + timeLimit long (RULES in public/logic/asansor.js;
+// test/asansor-tv.test.js keeps the two in step). A match no TV reports ends this much later.
+const MATCH_MS = (3 + 45) * 1000;
+const GRACE_MS = 15000;
+const END_SHOW_MS = 4500; // the winner on the TV before the results
 
-const R = 40; // body radius in floor units
-const HW0 = 470; // starting half width of the floor
-const HW_MIN = 70;
-const ACC = 1600;
-const MAXV = 300;
-const FRICTION = 6;
-const DASH = 720;
-const DASH_T = 0.22;
-const SHOVE_CD = 0.9;
-const KNOCK = 520;
-const RESTITUTION = 0.6;
-const TICK_MS = 33;
+// The office objects of the 3D characters (DESIGNS.esya in public/3d/characters.js; the
+// test keeps the names in step). Roles without an object of their own yet (İK, Güvenlik)
+// borrow one that no other player's role uses, in their own color.
+const SHAPES = { stajyer: 'Kupa', muhasebe: 'Hesap makinesi', itci: 'Monitör', satisci: 'Telefon' };
+
+function assignShapes(players) {
+  const own = new Set(players.map((p) => p.charId).filter((id) => SHAPES[id]));
+  const free = Object.keys(SHAPES).filter((id) => !own.has(id));
+  return new Map(players.map((p) => [p.id, own.has(p.charId) ? p.charId : free.shift() || 'stajyer']));
+}
 
 class Asansor {
   constructor(room, round) {
     this.room = room;
     this.round = round;
-    this.sub = 'countdown';
-    this.endsAt = 0;
-    this.timer = null;
-    this.ticker = null;
+    this.sub = 'ready'; // the TV's countdown, then 'fight', then 'end'
+    this.seed = Math.floor(room.rng() * 0x7fffffff);
+    this.match = 1;
+    // Seats: the number (and its shape) on the player's floor ring and on their phone.
+    const shapes = assignShapes(room.players);
+    this.roster = room.players.map((p) => ({ id: p.id, number: p.slot + 1, shape: shapes.get(p.id), thing: SHAPES[shapes.get(p.id)] }));
+    this.out = new Set();
+    this.falls = []; // { id, match, step } in the order they happened
     this.stats = { pushOuts: {} };
-    const n = room.players.length;
-    this.bodies = new Map(
-      room.players.map((p, i) => {
-        const x = n === 1 ? 0 : -HW0 * 0.6 + (HW0 * 1.2 * i) / (n - 1);
-        return [
-          p.id,
-          { x, vx: 0, dir: 0, facing: x <= 0 ? 1 : -1, cd: 0, dashT: 0, alive: true, fellAt: 0, hitBy: null, hitAt: 0 },
-        ];
-      })
-    );
-    this.hw = HW0;
+    this.timer = null;
+    this.safety = null;
+    this.finished = false;
   }
 
   start() {
-    this.schedule(this.room.ms(3500), () => this.go());
+    this.armSafety();
     this.room.markDirty();
   }
 
-  schedule(ms, fn) {
-    clearTimeout(this.timer);
-    this.endsAt = Date.now() + ms;
-    this.timer = setTimeout(fn, ms);
+  armSafety() {
+    clearTimeout(this.safety);
+    this.safety = setTimeout(() => this.end(), this.room.opts.liveMatchMs || MATCH_MS + GRACE_MS);
+  }
+
+  inMatch(id) {
+    return this.roster.some((r) => r.id === id);
   }
 
   isAlive(pid) {
-    const b = this.bodies.get(pid);
-    return !!b && b.alive;
+    return this.inMatch(pid) && !this.out.has(pid);
   }
 
   canSplash(pid) {
-    return (this.sub === 'countdown' || this.sub === 'fight') && this.isAlive(pid);
+    return (this.sub === 'ready' || this.sub === 'fight') && this.isAlive(pid);
   }
 
-  go() {
-    this.sub = 'fight';
-    this.t0 = Date.now();
-    this.lastStep = this.t0;
-    this.shrinkMs = this.room.ms(30000);
-    this.collapseMs = this.room.ms(6000);
-    this.endsAt = this.t0 + this.shrinkMs + this.collapseMs;
-    clearInterval(this.ticker);
-    this.ticker = setInterval(() => this.step(), TICK_MS);
+  /** A report from the lead TV: { a: 'go' | 'fall' | 'hit' | 'end', match, ... }. */
+  onTv(msg) {
+    if (this.sub === 'end' || msg.match !== this.match) return;
+    switch (msg.a) {
+      case 'go':
+        if (this.sub === 'ready') {
+          this.sub = 'fight';
+          this.room.markDirty();
+        }
+        break;
+      case 'fall':
+        this.fall(String(msg.id), msg.by === null || msg.by === undefined ? null : String(msg.by), Number(msg.step));
+        break;
+      case 'hit':
+        // Felt, not seen: the phone buzzes (Android) when its player is shoved.
+        if (this.isAlive(String(msg.id))) this.room.sendTo(String(msg.id), { t: 'buzz', kind: 'hit' });
+        break;
+      case 'end':
+        this.end();
+        break;
+      default:
+    }
+  }
+
+  fall(id, by, step) {
+    const p = this.room.player(id);
+    if (!p || !this.isAlive(id)) return;
+    this.out.add(id);
+    this.falls.push({ id, match: this.match, step: Number.isFinite(step) ? step : 0 });
+    const pusher = by && by !== id && this.inMatch(by) ? this.room.player(by) : null;
+    if (pusher) {
+      this.stats.pushOuts[pusher.id] = (this.stats.pushOuts[pusher.id] || 0) + 1;
+      pusher.stats.pushOuts++;
+    }
+    this.room.eliminate(id);
+    this.room.pushNews(pusher ? `🛗 ${p.name} düştü. İten: ${pusher.name}` : `🛗 ${p.name} asansörden düştü!`);
+  }
+
+  /** The lead TV went away: the next one starts a fresh match among those still standing. */
+  onLeadTvGone() {
+    if (this.sub === 'end') return;
+    this.match++;
+    this.sub = 'ready';
+    this.armSafety();
     this.room.markDirty();
   }
 
-  halfWidth(now) {
-    const t = now - this.t0;
-    if (t <= this.shrinkMs) return HW0 - ((HW0 - HW_MIN) * t) / this.shrinkMs;
-    return Math.max(0, HW_MIN * (1 - (t - this.shrinkMs) / this.collapseMs));
+  /** An eliminated player's coffee lands under a standing player on the TV floor. */
+  onSplash(victim) {
+    this.room.sendTv({ t: 'live', a: 'splash', id: victim.id, match: this.match });
+    this.room.sendTo(victim.id, { t: 'buzz', kind: 'slip' });
+    this.room.pushNews(`☕ Biri ${victim.name} adlı oyuncunun ayağının altına kahve döktü!`);
   }
 
-  onInput(p, msg) {
-    const b = this.bodies.get(p.id);
-    if (!b || !b.alive) return;
-    if (msg.a === 'move') {
-      const d = Number(msg.dir);
-      b.dir = d > 0 ? 1 : d < 0 ? -1 : 0;
-      if (b.dir) b.facing = b.dir;
-    } else if (msg.a === 'shove' && this.sub === 'fight' && b.cd <= 0) {
-      b.vx += b.facing * DASH;
-      b.dashT = DASH_T;
-      b.cd = SHOVE_CD;
-    }
-  }
-
-  step() {
-    const now = Date.now();
-    const dt = Math.min(0.05, (now - this.lastStep) / 1000);
-    this.lastStep = now;
-    this.hw = this.halfWidth(now);
-    const alive = [...this.bodies.entries()].filter(([, b]) => b.alive);
-
-    for (const [, b] of alive) {
-      if (b.dir) {
-        b.vx += b.dir * ACC * dt;
-        if (b.dashT <= 0) b.vx = Math.max(-MAXV, Math.min(MAXV, b.vx));
-      } else {
-        b.vx *= Math.exp(-FRICTION * dt);
-      }
-      if (b.dashT > 0) b.dashT = Math.max(0, b.dashT - dt);
-      else if (Math.abs(b.vx) > MAXV) b.vx *= Math.exp(-FRICTION * 0.6 * dt);
-      b.cd = Math.max(0, b.cd - dt);
-      b.x += b.vx * dt;
-    }
-
-    for (let pass = 0; pass < 3; pass++) {
-      alive.sort((a, b) => a[1].x - b[1].x);
-      for (let i = 0; i + 1 < alive.length; i++) {
-        const [ida, a] = alive[i];
-        const [idb, b] = alive[i + 1];
-        const d = b.x - a.x;
-        if (d >= 2 * R) continue;
-        const overlap = 2 * R - d;
-        a.x -= overlap / 2;
-        b.x += overlap / 2;
-        if (a.vx > b.vx) {
-          const va = a.vx;
-          const vb = b.vx;
-          a.vx = (va + vb) / 2 - (RESTITUTION * (va - vb)) / 2;
-          b.vx = (va + vb) / 2 + (RESTITUTION * (va - vb)) / 2;
-          // Net momentum tells who did the pushing.
-          if (va + vb > 0) {
-            b.hitBy = ida;
-            b.hitAt = now;
-          } else {
-            a.hitBy = idb;
-            a.hitAt = now;
-          }
-        }
-        if (a.dashT > 0 && a.facing > 0) {
-          b.vx += KNOCK;
-          a.vx *= 0.3;
-          a.dashT = 0;
-          b.hitBy = ida;
-          b.hitAt = now;
-        }
-        if (b.dashT > 0 && b.facing < 0) {
-          a.vx -= KNOCK;
-          b.vx *= 0.3;
-          b.dashT = 0;
-          a.hitBy = idb;
-          a.hitAt = now;
-        }
-      }
-    }
-
-    for (const [id, b] of alive) {
-      if (Math.abs(b.x) <= this.hw) continue;
-      b.alive = false;
-      b.fellAt = now;
-      b.dir = 0;
-      const p = this.room.player(id);
-      if (b.hitBy && now - b.hitAt < 2500) {
-        this.stats.pushOuts[b.hitBy] = (this.stats.pushOuts[b.hitBy] || 0) + 1;
-        const pusher = this.room.player(b.hitBy);
-        if (pusher) pusher.stats.pushOuts++;
-      }
-      this.room.eliminate(id);
-      this.room.pushNews(`🛗 ${p.name} asansörden düştü!`);
-    }
-
-    this.room.sendTv({ t: 'tick', g: 'asansor', hw: Math.round(this.hw), ps: this.snapshot() });
-
-    const left = [...this.bodies.values()].filter((b) => b.alive).length;
-    if (left <= 1 || this.hw <= 0) this.end();
-  }
-
-  snapshot() {
-    return this.room.players.map((p) => {
-      const b = this.bodies.get(p.id);
-      return [p.id, Math.round(b.x), b.alive ? 1 : 0, b.dashT > 0 ? 1 : 0, b.facing];
-    });
+  onInput() {
+    // Moves come as live input frames straight to the TV, not as JSON.
   }
 
   end() {
     if (this.sub === 'end') return;
-    clearInterval(this.ticker);
-    this.ticker = null;
     this.sub = 'end';
-    this.schedule(this.room.ms(3000), () => this.finish());
+    clearTimeout(this.safety);
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.finish(), this.room.ms(END_SHOW_MS));
     this.room.markDirty();
   }
 
   finish() {
     if (this.finished) return;
     this.finished = true;
-    const ranking = rankGroups(this.room.players, (p) => {
-      const b = this.bodies.get(p.id);
-      return [b.alive ? 1 : 0, b.alive ? 0 : b.fellAt];
-    }).map((g) => g.map((p) => p.id));
-    this.room.finishGame({ ranking, stats: this.stats });
+    this.room.finishGame({ ranking: this.ranking(), stats: this.stats });
+  }
+
+  /** Groups of ids, best first: still standing, then the later fall. Same match step = tie. */
+  ranking() {
+    const groups = [];
+    const standing = this.roster.filter((r) => !this.out.has(r.id)).map((r) => r.id);
+    if (standing.length) groups.push(standing);
+    const falls = this.falls.slice().sort((a, b) => b.match - a.match || b.step - a.step);
+    let key = null;
+    for (const f of falls) {
+      const k = `${f.match}:${f.step}`;
+      if (k !== key) groups.push([]);
+      groups[groups.length - 1].push(f.id);
+      key = k;
+    }
+    return groups;
   }
 
   tvState() {
     return {
       key: 'asansor',
       sub: this.sub,
-      hw: Math.round(this.hw),
-      hw0: HW0,
-      radius: R,
-      ps: this.snapshot(),
+      match: this.match,
+      seed: this.seed,
+      roster: this.roster,
+      out: [...this.out],
     };
   }
 
   phoneView(p) {
-    const b = this.bodies.get(p.id);
+    const seat = this.roster.find((r) => r.id === p.id);
     return {
       screen: 'asansor',
       sub: this.sub,
-      out: !b.alive,
-      aliveCount: [...this.bodies.values()].filter((x) => x.alive).length,
+      out: !this.isAlive(p.id),
+      number: seat ? seat.number : 0,
+      thing: seat ? seat.thing : '',
+      aliveCount: this.roster.filter((r) => !this.out.has(r.id)).length,
     };
   }
 
   dispose() {
     clearTimeout(this.timer);
-    clearInterval(this.ticker);
+    clearTimeout(this.safety);
   }
 }
 
@@ -235,16 +192,19 @@ module.exports = {
   aliveSabotage: false,
   mult: 1.5,
   short: 'Asansör',
+  MATCH_MS,
+  SHAPES,
+  assignShapes,
   guide: {
     goal: 'Asansörde ayakta kalan son kişi ol.',
     steps: [
-      ['↔️', 'Telefondaki ◀ ▶ düğmelerine basılı tutarak sağa sola yürü.'],
-      ['💥', 'OMUZ AT düğmesiyle yanındaki rakibini it.'],
-      ['⚠️', 'Zemin gittikçe daralır. Kenardan düşen elenir.'],
+      ['👆', "Telefonun sol yarısında parmağını kaydır: karakterin o yöne yürür. TV'de ayağının altındaki numara senin numarandır."],
+      ['💥', 'Sağ yarısına dokun: önündeki rakibe omuz atarsın. Telefona bakmana gerek yok.'],
+      ['⚠️', 'Zemin kenarlardan içe doğru çöker. Düşen elenir.'],
     ],
     win: 'En son ayakta kalan 1. olur. Bu bölümde ödüller 1,5 kat!',
     extra: [
-      'Elenen dedikoducu olur: kazananı tahmin eder (bilirse +150₺) ve ayaktakilerin telefonuna kahve döker.',
+      'Elenen dedikoducu olur: kazananı tahmin eder (bilirse +150₺) ve ayaktakilerin ayağının altına kahve döker. Kahveye basan birkaç saniye kayar.',
     ],
   },
   create: (room, round) => new Asansor(room, round),

@@ -126,6 +126,8 @@
       render(prev);
     } else if (m.t === 'tick' && screen && screen.tick) {
       screen.tick(m);
+    } else if (m.t === 'live' && screen && screen.live) {
+      screen.live(m);
     }
   }
 
@@ -542,187 +544,40 @@
   }
 
   // ---------------- asansör ----------------
-  function buildAsansor() {
-    const el = h(`<div class="asansor"><canvas id="aCan"></canvas><div class="overlay"><div class="count" id="aOver"></div></div><div class="a-hint" id="aHint">◀ ▶ basılı tut: yürü · 💥 OMUZ AT: yanındakini it · Kenardan düşme!</div></div>`);
+  // Live 3D mini-games run in their own module (tv-asansor.js, an ES module that may load
+  // a moment after this script). The TV's top and score bars step aside for the full screen.
+  function buildLive(key) {
+    const el = h('<div class="live3d-host"></div>');
     stage.appendChild(el);
-    const can = $('aCan');
-    const ctx = can.getContext('2d');
-    const imgs = new Map();
-    const loadImg = (charId, mood) => {
-      const key = `${charId}:${mood || ''}`;
-      if (!imgs.has(key)) {
-        const img = new Image();
-        img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(avatar(charId, { mood }))}`;
-        imgs.set(key, img);
-      }
-      return imgs.get(key);
+    document.body.classList.add('live3d');
+    let inner = null;
+    let gone = false;
+    const make = () => {
+      if (gone || inner) return;
+      inner = window.KK3D[key](el, S, {
+        send: (o) => {
+          if (ws && ws.readyState === 1) ws.send(JSON.stringify(o));
+        },
+      });
     };
-    const g0 = S.game;
-    const hw0 = g0.hw0;
-    const R = g0.radius;
-    let hw = g0.hw;
-    const bodies = new Map();
-    const apply = (ps) => {
-      for (const [id, x, alive, dash, facing] of ps) {
-        let b = bodies.get(id);
-        if (!b) {
-          b = { x, shown: x, alive: true, dash: 0, facing, fellAt: 0 };
-          bodies.set(id, b);
-        }
-        b.x = x;
-        b.dash = dash;
-        b.facing = facing;
-        if (b.alive && !alive) b.fellAt = performance.now();
-        b.alive = !!alive;
-      }
-    };
-    apply(g0.ps);
-    let sub = g0.sub;
-    let raf = 0;
-
-    function draw() {
-      const dpr = window.devicePixelRatio || 1;
-      const W = can.clientWidth * dpr;
-      const H = can.clientHeight * dpr;
-      if (can.width !== W || can.height !== H) {
-        can.width = W;
-        can.height = H;
-      }
-      const cx = W / 2;
-      const scale = (W * 0.78) / (2 * hw0);
-      const floorY = H * 0.66;
-      const now = performance.now();
-      ctx.clearRect(0, 0, W, H);
-      // shaft
-      const grd = ctx.createLinearGradient(0, 0, 0, H);
-      grd.addColorStop(0, '#2b3142');
-      grd.addColorStop(1, '#0d1018');
-      ctx.fillStyle = grd;
-      ctx.fillRect(0, 0, W, H);
-      // cabin back wall
-      const wallL = cx - hw0 * scale - 30 * dpr;
-      const wallR = cx + hw0 * scale + 30 * dpr;
-      ctx.fillStyle = '#c9b79c';
-      ctx.fillRect(wallL, H * 0.08, wallR - wallL, floorY - H * 0.08);
-      ctx.fillStyle = 'rgba(0,0,0,.07)';
-      for (let x = wallL; x < wallR; x += 60 * dpr) ctx.fillRect(x, H * 0.08, 3 * dpr, floorY - H * 0.08);
-      // floor indicator
-      ctx.fillStyle = '#1d2433';
-      ctx.fillRect(cx - 90 * dpr, H * 0.1, 180 * dpr, 52 * dpr);
-      ctx.fillStyle = '#ff5d5d';
-      ctx.font = `900 ${30 * dpr}px Segoe UI, Arial`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      const floorNo = sub === 'fight' ? 1 + Math.floor((hw0 - hw) / 30) : 1;
-      ctx.fillText(`▲ KAT ${floorNo}`, cx, H * 0.1 + 26 * dpr);
-      // open shaft on both sides of the floor
-      const fl = cx - hw * scale;
-      const fr = cx + hw * scale;
-      ctx.fillStyle = '#05070b';
-      ctx.fillRect(wallL, floorY, wallR - wallL, H - floorY);
-      // floor with hazard edges
-      const th = 26 * dpr;
-      if (hw > 0) {
-        ctx.fillStyle = '#8d99ae';
-        ctx.fillRect(fl, floorY, fr - fl, th);
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(fl, floorY, Math.min(40 * dpr, fr - fl), th);
-        ctx.rect(Math.max(fl, fr - 40 * dpr), floorY, Math.min(40 * dpr, fr - fl), th);
-        ctx.clip();
-        for (let x = fl - th; x < fr + th; x += 16 * dpr) {
-          ctx.fillStyle = Math.round((x - fl) / (16 * dpr)) % 2 ? '#ffd166' : '#1d2433';
-          ctx.beginPath();
-          ctx.moveTo(x, floorY);
-          ctx.lineTo(x + 8 * dpr, floorY);
-          ctx.lineTo(x + 8 * dpr + th, floorY + th);
-          ctx.lineTo(x + th, floorY + th);
-          ctx.fill();
-        }
-        ctx.restore();
-      }
-      // players
-      const size = 2 * R * scale * 1.25;
-      for (const p of S.players) {
-        const b = bodies.get(p.id);
-        if (!b) continue;
-        b.shown += (b.x - b.shown) * 0.45;
-        const px = cx + b.shown * scale;
-        let py = floorY - size;
-        let rot = 0;
-        let alpha = 1;
-        if (!b.alive) {
-          const t = (now - b.fellAt) / 1000;
-          if (t > 2) continue;
-          py += 900 * dpr * t * t;
-          rot = t * 6 * Math.sign(b.shown || 1);
-          alpha = Math.max(0, 1 - t / 2);
-        }
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.translate(px, py + size / 2);
-        ctx.rotate(rot);
-        if (b.facing < 0) ctx.scale(-1, 1);
-        if (b.dash && b.alive) {
-          ctx.strokeStyle = 'rgba(255,255,255,.8)';
-          ctx.lineWidth = 5 * dpr;
-          for (let i = 0; i < 3; i++) {
-            ctx.beginPath();
-            ctx.moveTo(-size * 0.6 - i * 14 * dpr, -size * 0.25 + i * size * 0.22);
-            ctx.lineTo(-size * 1.1 - i * 14 * dpr, -size * 0.25 + i * size * 0.22);
-            ctx.stroke();
-          }
-        }
-        const img = loadImg(p.charId, b.alive ? '' : 'dizzy');
-        if (img.complete) ctx.drawImage(img, -size / 2, -size / 2, size, size);
-        ctx.restore();
-        if (b.alive) {
-          ctx.fillStyle = '#fff';
-          ctx.font = `800 ${18 * dpr}px Segoe UI, Arial`;
-          ctx.textAlign = 'center';
-          ctx.fillText(p.name, px, floorY + th + 22 * dpr);
-        }
-      }
-      raf = requestAnimationFrame(draw);
-    }
-    raf = requestAnimationFrame(draw);
-
+    if (window.KK3D && window.KK3D[key]) make();
+    else window.addEventListener('kk3d-ready', make);
     return {
-      tick(m) {
-        hw = m.hw;
-        apply(m.ps);
-      },
-      update(s) {
-        sub = s.game.sub;
-        hw = s.game.hw;
-        apply(s.game.ps);
-        const over = $('aOver');
-        if (sub === 'countdown') {
-          const left = Math.max(0, deadline - performance.now());
-          over.textContent = left > 2600 ? 'Hazır!' : Math.max(1, Math.ceil(left / 1000));
-          clearInterval(this._cd);
-          this._cd = setInterval(() => {
-            const l = Math.max(0, deadline - performance.now());
-            if (sub !== 'countdown') return clearInterval(this._cd);
-            over.textContent = Math.max(1, Math.ceil(l / 1000));
-          }, 200);
-        } else if (sub === 'fight') {
-          over.textContent = '';
-          $('aHint').classList.add('small');
-        } else {
-          const alive = S.players.filter((p) => bodies.get(p.id) && bodies.get(p.id).alive);
-          over.style.fontSize = '6rem';
-          over.textContent = alive.length === 1 ? `🏆 ${alive[0].name}!` : 'Asansör boşaldı!';
-        }
-      },
+      update: (s) => inner && inner.update(s),
+      input: (bytes) => inner && inner.input(bytes),
+      live: (m) => inner && inner.live(m),
       destroy() {
-        cancelAnimationFrame(raf);
-        clearInterval(this._cd);
+        gone = true;
+        window.removeEventListener('kk3d-ready', make);
+        document.body.classList.remove('live3d');
+        if (inner) inner.destroy();
+      },
+      get inner() {
+        return inner;
       },
     };
   }
 
-  // ---------------- final ----------------
   function buildFinal() {
     const goal = S.game.goal;
     const n = S.players.length;
@@ -811,7 +666,7 @@
     kahve: buildKahve,
     butce: buildButce,
     muzayede: buildMuzayede,
-    asansor: buildAsansor,
+    asansor: () => buildLive('asansor'),
     final: buildFinal,
   };
 

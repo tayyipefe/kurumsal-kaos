@@ -373,5 +373,21 @@
       .join('');
   }
 
-  window.KK = { avatar, host, icon, MOVE_ICON, INK, COLOR, NAME, ITEM_ICON, ITEM_NAME, ACTION, money, esc, planHtml, guideHtml, newsHtml, roundLabel };
+  // Seat badge of live mini-games: the number inside its shape (1 circle, 2 square,
+  // 3 triangle, 4 diamond), the same as on the player's ring on the TV floor.
+  function seatBadge(number, color) {
+    const n = ((number - 1) % 4) + 1;
+    const shape = [
+      '<circle cx="24" cy="24" r="19"',
+      '<rect x="6" y="6" width="36" height="36" rx="6"',
+      '<polygon points="24,4 45,41 3,41"',
+      '<polygon points="24,3 45,24 24,45 3,24"',
+    ][n - 1];
+    return (
+      `<svg class="badge" viewBox="0 0 48 48" aria-hidden="true">${shape} fill="${esc(color)}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>` +
+      `<text x="24" y="${n === 3 ? 34 : 31}" text-anchor="middle" font-size="20" font-weight="900" fill="#fff" stroke="${INK}" stroke-width="4" paint-order="stroke" font-family="Bahnschrift, Arial Black, sans-serif">${number}</text></svg>`
+    );
+  }
+
+  window.KK = { avatar, host, icon, MOVE_ICON, INK, COLOR, NAME, ITEM_ICON, ITEM_NAME, ACTION, money, esc, planHtml, guideHtml, newsHtml, roundLabel, seatBadge };
 })();

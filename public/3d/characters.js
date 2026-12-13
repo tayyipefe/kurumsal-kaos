@@ -410,11 +410,16 @@ function phone(role) {
 
 const OBJECTS = { stajyer: mug, muhasebe: calculator, itci: monitor, satisci: phone };
 
-/** Builds one character of a design for a role id. */
-export function buildCharacter(design, roleId) {
-  const role = ROLES.find((r) => r.id === roleId);
-  if (!role) throw new Error(`unknown role ${roleId}`);
+/**
+ * Builds one character of a design for a role id. `as` builds another role's shape (roles
+ * without a 3D character yet borrow a free one), `color` repaints it in the player's color.
+ */
+export function buildCharacter(design, roleId, { as = roleId, color = null } = {}) {
+  const base = ROLES.find((r) => r.id === as);
+  if (!base) throw new Error(`unknown role ${as}`);
+  const role = color ? { ...base, color } : base;
   if (design === 'calisan') return worker(role);
-  if (design === 'esya') return OBJECTS[roleId](role);
+  if (design === 'esya') return OBJECTS[base.id](role);
   throw new Error(`unknown design ${design}`);
 }
+

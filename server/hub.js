@@ -225,6 +225,8 @@ function createGameServer(opts = {}) {
         conn.send(JSON.stringify({ t: 'pong', c: msg.c }));
       } else if (room && player) {
         room.handle(player, msg);
+      } else if (room && isTv) {
+        room.handleTv(conn, msg);
       }
     });
     // Hot path: live input frames from a phone during a mini-game.

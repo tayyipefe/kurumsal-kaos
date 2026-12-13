@@ -41,6 +41,8 @@ export const RULES = {
   aimCone: 0.55, // radians either side: the shove turns to a rival inside this cone
   aimRange: 2.2,
   creditTime: 3, // a fall within this long after a hit counts for the hitter
+  slipTime: 3, // coffee spilled under a player (by an eliminated one): this long on a wet floor
+  slipGrip: 0.3, // on the wet floor, speeding up and stopping take this much of the usual grip
   warnTime: 1.5, // tiles shake this long before they drop
   rings: [10, 21], // fight seconds when ring 0, then ring 1, start to crumble
   centerAt: 31, // then the center tiles go one by one, in a seeded random order
@@ -137,6 +139,7 @@ export class AsansorGame {
         dashZ: 0,
         dashHit: false,
         stunT: 0,
+        slipT: 0,
         state: 'stand', // 'stand' | 'fall' | 'out'
         y: 0,
         vy: 0,
@@ -316,6 +319,8 @@ export class AsansorGame {
     const R = this.rules;
     b.cooldown = Math.max(0, b.cooldown - dt);
     b.stunT = Math.max(0, b.stunT - dt);
+    b.slipT = Math.max(0, b.slipT - dt);
+    const grip = b.slipT > 0 ? R.slipGrip : 1;
     if (b.buffer > 0 && this.phase === 'fight' && b.cooldown <= 0 && b.stunT <= 0 && b.dashT <= 0) this.startDash(b);
     b.buffer = Math.max(0, b.buffer - dt);
     const live = this.phase !== 'end';
@@ -337,13 +342,22 @@ export class AsansorGame {
       const sliding = Math.hypot(b.vx, b.vz) > R.maxSpeed * 1.05;
       if (sliding) damp(b, R.slideRate, dt);
       if (inX || inZ) {
-        steer(b, inX * R.maxSpeed, inZ * R.maxSpeed, sliding ? R.accel * 0.3 : R.accel, dt);
+        steer(b, inX * R.maxSpeed, inZ * R.maxSpeed, (sliding ? R.accel * 0.3 : R.accel) * grip, dt);
         b.facing = Math.atan2(inX, inZ);
       } else if (!sliding) {
-        damp(b, R.stopRate, dt);
+        damp(b, R.stopRate * grip, dt);
       }
     }
     integrate(b, dt);
+  }
+
+  /** Coffee on the floor under a standing player: a few seconds of poor grip. */
+  slip(id) {
+    const b = this.byId.get(id);
+    if (!b || b.state !== 'stand' || this.phase === 'end') return false;
+    b.slipT = this.rules.slipTime;
+    this.emit({ type: 'slip', id });
+    return true;
   }
 
   startDash(b) {

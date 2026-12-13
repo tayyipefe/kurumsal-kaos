@@ -116,7 +116,21 @@ class Room {
   }
 
   removeTv(conn) {
+    const wasLead = this.leadTv() === conn;
     this.tvConns.delete(conn);
+    if (wasLead && this.phase === 'play' && this.game && this.game.onLeadTvGone) this.game.onLeadTvGone();
+  }
+
+  /** The TV whose reports count in live mini-games: the first one still connected. */
+  leadTv() {
+    for (const c of this.tvConns) return c;
+    return null;
+  }
+
+  /** A message from a TV. Live mini-games run on the TV and report what happened. */
+  handleTv(conn, msg) {
+    this.lastActivity = Date.now();
+    if (msg.t === 'live' && this.phase === 'play' && this.game && this.game.onTv && conn === this.leadTv()) this.game.onTv(msg);
   }
 
   join(conn, { name, token }) {
@@ -516,6 +530,11 @@ class Room {
       return;
     }
     p.stats.splashes++;
+    if (this.game.onSplash) {
+      // Live games show the coffee on the TV: nobody looks at their phone there.
+      this.game.onSplash(victim);
+      return;
+    }
     this.sendTo(victim.id, { t: 'splash', blobs: 6 });
     this.pushNews(`☕ Biri ${victim.name} adlı oyuncunun ekranına kahve döktü!`);
   }

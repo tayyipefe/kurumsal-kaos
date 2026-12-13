@@ -2,7 +2,7 @@
    secrets (task, bribes, bids, items). */
 (function () {
   'use strict';
-  const { avatar, host, money, esc, ITEM_ICON, ITEM_NAME, ACTION, planHtml, guideHtml, newsHtml, roundLabel, icon, COLOR } = window.KK;
+  const { avatar, host, money, esc, ITEM_ICON, ITEM_NAME, ACTION, planHtml, guideHtml, newsHtml, roundLabel, icon, COLOR, seatBadge } = window.KK;
   const $ = (id) => document.getElementById(id);
   const main = $('main');
   const params = new URLSearchParams(location.search);
@@ -106,6 +106,8 @@
         toast('🤫 Biri sana gizlice rüşvet gönderdi!');
       }
       if (m.kind === 'won') vibrate(120);
+      if (m.kind === 'hit') vibrate(70); // shoved in a live game (Android only)
+      if (m.kind === 'slip') vibrate([30, 40, 30, 40, 30]); // coffee under your feet
     }
   }
 
@@ -457,63 +459,108 @@
     return { update };
   };
 
-  // Asansör: left/right hold pads and a shove button.
+  // Asansör (live, 3D on the TV): a controller for thumbs, not eyes. The left half is a stick
+  // that starts wherever the thumb lands; a touch on the right half is a shove. While the
+  // player stands, the phone sends a 20-byte live input frame 60 times a second
+  // (public/shared/protocol.js); the server passes it straight to the TV.
   SCREENS.asansor = (v0, ui) => {
-    add(`<div class="status" id="aStatus"></div>
-      <div class="pad" id="pad"><button class="shove" id="bShove">💥 OMUZ AT!<small>yanındakini it</small></button><button id="bL">◀<small>sola yürü</small></button><button id="bR">▶<small>sağa yürü</small></button></div>
-      <div id="aPanel"></div>`);
-    const held = [];
-    let dir = 0;
+    const P = window.BrawlProtocol;
+    const R = 56; // px of thumb travel for full speed
+    const color = (V.me.charId && COLOR[V.me.charId]) || '#2d7dd2';
+    add(`<div class="status" id="aStatus"></div><div id="aPanel"></div>
+      <div class="ctl" id="ctl" style="--c:${color}">
+        <div class="ctl-top"><span id="ctlBadge"></span><div class="who"><b id="ctlName"></b><span id="ctlThing"></span></div><div class="st" id="ctlSt"></div></div>
+        <div class="ctl-zones">
+          <div class="zone move"><span class="zl">YÜRÜ<small>parmağını koy, kaydır</small></span></div>
+          <div class="zone hit" id="zHit"><span class="zl">OMUZ AT<small>dokun</small></span></div>
+        </div>
+        <div class="ring" id="ring"><i id="knob"></i></div>
+      </div>`);
+    const ctl = $('ctl');
+    const ring = $('ring');
+    const knob = $('knob');
+    const zHit = $('zHit');
     let cur = v0;
-    const setDir = () => {
-      const d = held.length ? held[held.length - 1] : 0;
-      if (d !== dir) {
-        dir = d;
-        input({ a: 'move', dir: d });
-      }
+    let seq = 0;
+    let hitCount = 0;
+    let stick = null; // { id, ox, oy }: the pointer that steers and where it landed
+    let sx = 0;
+    let sy = 0;
+    const hits = new Set();
+
+    const release = () => {
+      stick = null;
+      sx = 0;
+      sy = 0;
+      hits.clear();
+      ring.classList.remove('on');
+      zHit.classList.remove('on');
     };
-    const bindHold = (id, d) => {
-      const b = $(id);
-      b.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
+    const steer = (e) => {
+      let dx = e.clientX - stick.ox;
+      let dy = e.clientY - stick.oy;
+      const d = Math.hypot(dx, dy);
+      if (d > R) {
+        // The center follows the thumb, so turning around never needs a long way back.
+        stick.ox = e.clientX - (dx / d) * R;
+        stick.oy = e.clientY - (dy / d) * R;
+        dx = (dx / d) * R;
+        dy = (dy / d) * R;
+      }
+      sx = dx / R;
+      sy = -dy / R; // up the screen = forward
+      ring.style.transform = `translate(${stick.ox}px, ${stick.oy}px)`;
+      knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    };
+    const down = (e) => {
+      e.preventDefault();
+      if (e.clientX < innerWidth / 2) {
+        if (stick) return;
+        stick = { id: e.pointerId, ox: e.clientX, oy: e.clientY };
         try {
-          b.setPointerCapture(e.pointerId);
+          ctl.setPointerCapture(e.pointerId);
         } catch {
           /* ignore */
         }
-        if (!held.includes(d)) held.push(d);
-        b.classList.add('down');
-        setDir();
-        vibrate(10);
-      });
-      const up = () => {
-        const i = held.indexOf(d);
-        if (i >= 0) held.splice(i, 1);
-        b.classList.remove('down');
-        setDir();
-      };
-      b.addEventListener('pointerup', up);
-      b.addEventListener('pointercancel', up);
-      b.addEventListener('contextmenu', (e) => e.preventDefault());
-    };
-    bindHold('bL', -1);
-    bindHold('bR', 1);
-    const sh = $('bShove');
-    sh.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      input({ a: 'shove' });
-      sh.classList.add('down');
-      vibrate(35);
-      setTimeout(() => sh.classList.remove('down'), 150);
-    });
-    sh.addEventListener('contextmenu', (e) => e.preventDefault());
-    const onHide = () => {
-      if (document.visibilityState === 'hidden') {
-        held.length = 0;
-        setDir();
+        ring.classList.add('on');
+        steer(e);
+      } else {
+        // A press is a counter step, so even a tap shorter than one frame is never lost.
+        hitCount = (hitCount + 1) & 255;
+        hits.add(e.pointerId);
+        zHit.classList.add('on');
+        vibrate(18);
       }
     };
+    const move = (e) => {
+      if (stick && e.pointerId === stick.id) steer(e);
+    };
+    const up = (e) => {
+      if (stick && e.pointerId === stick.id) {
+        stick = null;
+        sx = 0;
+        sy = 0;
+        ring.classList.remove('on');
+      }
+      if (hits.delete(e.pointerId) && !hits.size) zHit.classList.remove('on');
+    };
+    ctl.addEventListener('pointerdown', down);
+    ctl.addEventListener('pointermove', move);
+    ctl.addEventListener('pointerup', up);
+    ctl.addEventListener('pointercancel', up);
+    ctl.addEventListener('contextmenu', (e) => e.preventDefault());
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') release();
+    };
     document.addEventListener('visibilitychange', onHide);
+
+    const sendFrame = () => {
+      if (!P || !ws || ws.readyState !== 1 || cur.out || cur.sub === 'end') return;
+      if (ws.bufferedAmount > 2048) return; // a slow network: newer frames carry everything
+      seq = (seq + 1) & 0xffff;
+      ws.send(P.encodeInput({ seq, time: performance.now(), x: sx, y: sy, buttons: hits.size ? P.BTN_HIT : 0, hitCount }));
+    };
+    const timer = setInterval(sendFrame, 16);
 
     const panel = () => {
       const box = $('aPanel');
@@ -523,24 +570,24 @@
     };
     const update = (v) => {
       cur = v;
-      let status = '';
-      if (v.out) status = 'Düştün! 🫠';
-      else if (v.sub === 'countdown') status = "Hazır ol! Kendini TV'de bul.";
-      else if (v.sub === 'fight') status = `Kenardan düşme! Ayakta kalan: ${v.aliveCount}`;
-      else status = 'Bitti!';
-      $('aStatus').textContent = status;
-      $('pad').style.display = v.out ? 'none' : '';
-      if (v.out && held.length) {
-        held.length = 0;
-        setDir();
-      }
+      const playing = !v.out;
+      document.body.classList.toggle('ctl-on', playing);
+      ctl.hidden = !playing;
+      if (!playing) release();
+      $('ctlBadge').innerHTML = v.number ? seatBadge(v.number, color) : '';
+      $('ctlName').textContent = V.me.name;
+      $('ctlThing').textContent = v.number ? `TV'de ${v.number} numara, ${v.thing}` : v.thing || '';
+      $('ctlSt').textContent = v.sub === 'ready' ? 'Hazır ol!' : v.sub === 'fight' ? `Ayakta: ${v.aliveCount}` : 'Bitti!';
+      $('aStatus').textContent = v.out ? 'Düştün! 🫠' : '';
       panel();
     };
     update(v0);
     return {
       update,
       destroy() {
+        clearInterval(timer);
         document.removeEventListener('visibilitychange', onHide);
+        document.body.classList.remove('ctl-on');
       },
     };
   };

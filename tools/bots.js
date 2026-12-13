@@ -45,12 +45,44 @@ function startStream(ws, slot) {
   }, 1000 / 60);
 }
 
+/**
+ * Asansör Kavgası: a bot thumb on the phone controller. It cannot see the TV, so it takes
+ * short walks in random directions (never far from where it started) and taps shove often.
+ */
+function playElevator(ws) {
+  let seq = 0;
+  let hits = 0;
+  let x = 0;
+  let y = 0;
+  let travelX = 0;
+  let travelY = 0;
+  let next = 0;
+  const timer = setInterval(() => {
+    if (ws.readyState !== 1) return clearInterval(timer);
+    seq++;
+    if (--next <= 0) {
+      // A new short walk; leaning back toward the start keeps it on the floor a while.
+      const a = Math.random() * Math.PI * 2;
+      x = Math.cos(a) * 0.6 - travelX * 0.25;
+      y = Math.sin(a) * 0.6 - travelY * 0.25;
+      next = Math.round(rnd(12, 40));
+      if (Math.random() < 0.35) [x, y] = [0, 0];
+    }
+    travelX += x / 60;
+    travelY += y / 60;
+    if (Math.random() < 0.025) hits++;
+    ws.send(P.encodeInput({ seq, time: Date.now(), x, y, hitCount: hits }));
+  }, 1000 / 60);
+  return () => clearInterval(timer);
+}
+
 function bot(name) {
   const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`);
   const send = (o) => ws.readyState === 1 && ws.send(JSON.stringify(o));
   const input = (o) => send({ t: 'input', ...o });
   const done = new Set();
   let splashing = null;
+  let elevator = null;
   const once = (k, fn) => {
     if (!done.has(k)) {
       done.add(k);
@@ -65,6 +97,10 @@ function bot(name) {
     if (m.t !== 'view') return;
     const v = m.v;
     const r = v.roundNo;
+    if (v.screen !== 'asansor' && elevator) {
+      elevator();
+      elevator = null;
+    }
     switch (v.screen) {
       case 'lobby': {
         if (!v.me.charId) {
@@ -122,17 +158,10 @@ function bot(name) {
         }
         break;
       case 'asansor':
-        if (v.sub === 'fight' && !v.out) {
-          once('fight', () => {
-            // Short random steps so bots do not simply walk off the floor.
-            const iv = setInterval(() => {
-              if (ws.readyState !== 1) return clearInterval(iv);
-              input({ a: 'move', dir: Math.random() < 0.5 ? -1 : 1 });
-              setTimeout(() => input({ a: 'move', dir: 0 }), 180);
-              if (Math.random() < 0.4) input({ a: 'shove' });
-            }, 600);
-            setTimeout(() => clearInterval(iv), 60000);
-          });
+        if (!v.out && !elevator) elevator = playElevator(ws);
+        if (v.out && elevator) {
+          elevator();
+          elevator = null;
         }
         break;
       case 'final':

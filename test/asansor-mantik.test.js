@@ -89,6 +89,31 @@ test('walking speeds up fast, stops fast and turns the body', () => {
   assert.ok(a.vz < -1, 'stick forward moves away from the TV camera (-z)');
 });
 
+test('spilled coffee: the player slides much further before stopping, for a few seconds', () => {
+  const stopDistance = (wet) => {
+    const g = fight(['a', 'b']);
+    const a = g.body('a');
+    place(a, -2, 0);
+    if (wet) assert.equal(g.slip('a'), true);
+    g.setInput('a', { x: 1, y: 0 });
+    run(g, 0.6);
+    g.setInput('a', { x: 0, y: 0 });
+    const x0 = a.x;
+    run(g, 1.2);
+    return a.x - x0;
+  };
+  const dry = stopDistance(false);
+  const wet = stopDistance(true);
+  assert.ok(dry < 0.5, `dry floor stop: ${dry.toFixed(2)} m`);
+  assert.ok(wet > dry * 2.5, `wet floor stop: ${wet.toFixed(2)} m vs dry ${dry.toFixed(2)} m`);
+  const g = fight(['a', 'b']);
+  g.slip('a');
+  assert.equal(ofType(g, 'slip').length, 1);
+  run(g, L.RULES.slipTime + 0.05);
+  assert.equal(g.body('a').slipT, 0, 'the floor dries');
+  assert.equal(g.slip('nobody'), false);
+});
+
 test('during the countdown players walk but cannot shove or fall', () => {
   const g = new L.AsansorGame({ players: ['a', 'b'] });
   assert.equal(g.phase, 'ready');

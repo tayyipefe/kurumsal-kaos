@@ -244,7 +244,8 @@ class Actor {
   constructor(body, player, index) {
     this.body = body;
     this.player = player;
-    this.ch = buildCharacter('esya', player.role);
+    // Roles without a 3D object yet borrow a free one in their own color (assignShapes).
+    this.ch = buildCharacter('esya', player.shape || player.role, { color: player.color || null });
     this.puppet = new Puppet(this.ch, index);
     this.heading = body.facing;
     this.tumble = index % 2 ? 1 : -1;
@@ -305,18 +306,42 @@ class Effects {
   constructor(scene) {
     this.scene = scene;
     this.items = [];
-    this.pat = new THREE.SpriteMaterial({ map: burstTexture('PAT!', '#ffb000'), depthWrite: false, depthTest: false });
-    this.cat = new THREE.SpriteMaterial({ map: burstTexture('ÇAT!', '#f6f7f9'), depthWrite: false, depthTest: false });
+    this.bursts = {
+      pat: new THREE.SpriteMaterial({ map: burstTexture('PAT!', '#ffb000'), depthWrite: false, depthTest: false }),
+      cat: new THREE.SpriteMaterial({ map: burstTexture('ÇAT!', '#f6f7f9'), depthWrite: false, depthTest: false }),
+      sap: new THREE.SpriteMaterial({ map: burstTexture('ŞAP!', '#a0612c'), depthWrite: false, depthTest: false }),
+    };
+    // Spilled coffee: a puddle where it landed and drops behind the slipping player.
+    this.puddleGeo = new THREE.CircleGeometry(0.8, 28);
+    this.puddleMat = new THREE.MeshBasicMaterial({ color: '#6b3a1a', transparent: true, opacity: 0.85, depthWrite: false });
+    this.dropGeo = new THREE.CircleGeometry(0.09, 10);
     this.dustGeo = new THREE.SphereGeometry(0.12, 10, 8);
     this.dustMat = new THREE.MeshBasicMaterial({ color: '#eef1f6', transparent: true, opacity: 0.85, depthWrite: false });
   }
 
-  burst(x, z, clash) {
-    const s = new THREE.Sprite(clash ? this.cat : this.pat);
+  burst(x, z, kind = 'pat') {
+    const s = new THREE.Sprite(this.bursts[kind]);
     s.position.set(x, 1.15, z);
     s.renderOrder = 10;
     this.scene.add(s);
-    this.items.push({ obj: s, t: 0, life: 0.42, kind: 'burst', size: clash ? 1.3 : 1.0 });
+    this.items.push({ obj: s, t: 0, life: kind === 'sap' ? 0.6 : 0.42, kind: 'burst', size: kind === 'pat' ? 1.0 : 1.3 });
+  }
+
+  puddle(x, z, life) {
+    const m = new THREE.Mesh(this.puddleGeo, this.puddleMat.clone());
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, 0.014, z);
+    m.scale.set(1, 0.8, 1);
+    this.scene.add(m);
+    this.items.push({ obj: m, t: 0, life, kind: 'puddle' });
+  }
+
+  drop(x, z) {
+    const m = new THREE.Mesh(this.dropGeo, this.puddleMat.clone());
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x + (Math.random() - 0.5) * 0.3, 0.016, z + (Math.random() - 0.5) * 0.3);
+    this.scene.add(m);
+    this.items.push({ obj: m, t: 0, life: 0.9, kind: 'drop' });
   }
 
   dust(x, z, dirX, dirZ, n = 4) {
@@ -335,10 +360,16 @@ class Effects {
       const k = it.t / it.life;
       if (k >= 1) {
         this.scene.remove(it.obj);
-        if (it.kind === 'dust') it.obj.material.dispose();
+        if (it.kind !== 'burst') it.obj.material.dispose();
         return false;
       }
-      if (it.kind === 'burst') {
+      if (it.kind === 'puddle') {
+        const grow = Math.min(1, it.t / 0.25);
+        it.obj.scale.set(grow, grow * 0.8, grow);
+        it.obj.material.opacity = 0.85 * Math.min(1, (it.life - it.t) / 0.6);
+      } else if (it.kind === 'drop') {
+        it.obj.material.opacity = 0.8 * (1 - k);
+      } else if (it.kind === 'burst') {
         const pop = k < 0.18 ? k / 0.18 : 1 + (k - 0.18) * 0.15;
         it.obj.scale.setScalar(it.size * pop);
         it.obj.material.opacity = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
@@ -429,11 +460,17 @@ export class AsansorScene {
           this.effects.dust(a.body.x, a.body.z, a.body.dashX, a.body.dashZ);
         }
       } else if (e.type === 'hit') {
-        this.effects.burst(e.x, e.z, false);
+        this.effects.burst(e.x, e.z, 'pat');
         this.shake(0.12);
       } else if (e.type === 'clash') {
-        this.effects.burst(e.x, e.z, true);
+        this.effects.burst(e.x, e.z, 'cat');
         this.shake(0.18);
+      } else if (e.type === 'slip') {
+        const a = this.actor(e.id);
+        if (a) {
+          this.effects.burst(a.body.x, a.body.z, 'sap');
+          this.effects.puddle(a.body.x, a.body.z, this.game.rules.slipTime);
+        }
       } else if (e.type === 'fall') {
         this.shake(0.08);
       }
@@ -509,7 +546,14 @@ export class AsansorScene {
         }
       }
     }
-    for (const a of this.actors) a.update(dt, t, alpha);
+    for (const a of this.actors) {
+      a.update(dt, t, alpha);
+      const b = a.body;
+      if (b.state === 'stand' && b.slipT > 0 && Math.hypot(b.vx, b.vz) > 1 && t - (a.dropAt || 0) > 0.07) {
+        a.dropAt = t;
+        this.effects.drop(b.x, b.z);
+      }
+    }
     this.effects.update(dt);
     this.placeCamera(dt);
   }
@@ -588,8 +632,9 @@ export class AsansorScene {
       free(o.geometry);
       for (const m of [].concat(o.material || [])) freeMaterial(m);
     });
-    for (const m of [...this.floor.hazard, this.effects.pat, this.effects.cat, this.effects.dustMat]) freeMaterial(m);
-    free(this.effects.dustGeo);
+    const fx = this.effects;
+    for (const m of [...this.floor.hazard, ...Object.values(fx.bursts), fx.dustMat, fx.puddleMat]) freeMaterial(m);
+    for (const geo of [fx.dustGeo, fx.puddleGeo, fx.dropGeo]) free(geo);
   }
 
   /** Screen position of a world point, for HUD labels. */

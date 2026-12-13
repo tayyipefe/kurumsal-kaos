@@ -172,16 +172,26 @@ label { font-weight: 800; display: block; margin-bottom: 6px; }
 .status { text-align: center; font-size: 26px; font-weight: 700; min-height: 32px; line-height: 1.15; }
 
 /* asansör pad: big arcade keys */
-.pad { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1.3fr; gap: 12px; min-height: 340px; }
-.pad button {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-  font-size: 50px; touch-action: none; border-width: 3px; border-radius: 18px; box-shadow: 0 7px 0 rgba(24, 33, 58, 0.3);
-  background: linear-gradient(#fff, #e3e8ef);
-}
-.pad .shove { grid-column: 1 / -1; font-family: var(--display); font-stretch: 75%; font-size: 40px; font-weight: 700; background: linear-gradient(#e8394f, var(--red)); color: #fff; box-shadow: 0 7px 0 #7d1322; }
-.pad button.down { background: var(--postit); transform: translateY(5px); box-shadow: 0 2px 0 rgba(24, 33, 58, 0.3); }
-.pad button small { display: block; font-family: var(--body); font-size: 15px; font-weight: 800; }
-.pad .shove.down { background: #ff6b7d; box-shadow: 0 2px 0 #7d1322; }
+/* Live controller (Asansör): two big halves found by feel. Left: a stick that starts
+   where the thumb lands. Right: tap to shove. */
+body.ctl-on { overflow: hidden; overscroll-behavior: none; }
+.ctl { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; background: var(--partition); color: #fff; touch-action: none; -webkit-user-select: none; user-select: none; }
+.ctl[hidden] { display: none; }
+.ctl-top { display: flex; align-items: center; gap: 10px; padding: calc(8px + env(safe-area-inset-top)) 14px 8px; background: var(--ink); border-bottom: 5px solid var(--c); }
+.ctl-top .badge { width: 48px; height: 48px; display: block; }
+.ctl-top .who b { display: block; font-family: var(--display); font-stretch: 75%; font-size: 24px; line-height: 1.05; }
+.ctl-top .who span { font-size: 14px; opacity: 0.85; }
+.ctl-top .st { margin-left: auto; font-family: var(--display); font-stretch: 75%; font-weight: 700; font-size: 22px; text-align: right; }
+.ctl-zones { flex: 1; display: grid; grid-template-columns: 1fr 1fr; }
+.zone { display: flex; align-items: center; justify-content: center; text-align: center; padding: 12px; }
+.zone.move { background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.035) 0 14px, transparent 14px 28px); border-right: 3px dashed rgba(255, 255, 255, 0.22); }
+.zone.hit { background: radial-gradient(circle at 50% 55%, rgba(211, 36, 58, 0.6), rgba(211, 36, 58, 0.12) 72%); transition: background 0.08s; }
+.zone.hit.on { background: radial-gradient(circle at 50% 55%, rgba(255, 120, 135, 0.95), rgba(211, 36, 58, 0.4) 72%); }
+.zl { font-family: var(--display); font-stretch: 75%; font-weight: 700; font-size: 32px; line-height: 1.05; opacity: 0.6; pointer-events: none; }
+.zl small { display: block; margin-top: 6px; font-family: var(--body); font-size: 14px; font-weight: 700; }
+.ring { position: fixed; left: -66px; top: -66px; width: 132px; height: 132px; border: 4px solid rgba(255, 255, 255, 0.55); border-radius: 50%; pointer-events: none; display: none; }
+.ring.on { display: block; }
+.ring i { position: absolute; left: 34px; top: 34px; width: 56px; height: 56px; border-radius: 50%; background: var(--c); border: 4px solid #fff; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35); }
 
 /* gossip / sabotage */
 .panel h3 { margin-bottom: 6px; }
