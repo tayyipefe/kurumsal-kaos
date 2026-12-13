@@ -189,6 +189,12 @@ body.ctl-on { overflow: hidden; overscroll-behavior: none; }
 .zone.hit.on { background: radial-gradient(circle at 50% 55%, rgba(255, 120, 135, 0.95), rgba(211, 36, 58, 0.4) 72%); }
 .zl { font-family: var(--display); font-stretch: 75%; font-weight: 700; font-size: 32px; line-height: 1.05; opacity: 0.6; pointer-events: none; }
 .zl small { display: block; margin-top: 6px; font-family: var(--body); font-size: 14px; font-weight: 700; }
+.ev-ctl .ctl-top .who b { font-size: 30px; }
+.ev-ctl .zone.hit { background: radial-gradient(circle at 50% 55%, rgba(120, 130, 150, 0.45), rgba(60, 70, 90, 0.15) 72%); opacity: 0.7; transition: background 0.15s, opacity 0.15s; }
+.ev-ctl .zone.hit.ready { background: radial-gradient(circle at 50% 55%, rgba(211, 36, 58, 0.75), rgba(211, 36, 58, 0.15) 72%); opacity: 1; box-shadow: inset 0 0 0 5px rgba(255, 210, 63, 0.7); }
+.ev-ctl .zone.hit.on { background: radial-gradient(circle at 50% 55%, rgba(255, 120, 135, 0.95), rgba(211, 36, 58, 0.4) 72%); }
+.ev-ctl.carry .ctl-top { background: #7a4a26; border-bottom-color: #ffc61a; }
+.ev-ctl.carry .ctl-top .st { color: #ffc61a; }
 .ring { position: fixed; left: -66px; top: -66px; width: 132px; height: 132px; border: 4px solid rgba(255, 255, 255, 0.55); border-radius: 50%; pointer-events: none; display: none; }
 .ring.on { display: block; }
 .ring i { position: absolute; left: 34px; top: 34px; width: 56px; height: 56px; border-radius: 50%; background: var(--c); border: 4px solid #fff; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35); }

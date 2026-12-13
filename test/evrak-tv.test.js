@@ -59,10 +59,13 @@ test('the server module agrees with the TV rules and the seat symbols', async ()
   for (const s of mod.guide.steps) assert.ok(!/KAFA ÇARP|SÜRAT DARBESİ|ÇAĞRI|EVRAK İT/.test(s[1]));
 });
 
-test('registered as a game, but not in the default schedule until the TV scene exists', () => {
+test('registered as a game and played in the default party, away from the other live game', () => {
   assert.equal(GAMES.evrak, mod);
   const room = new Room('TEST', { rng: () => 0.3 });
-  assert.ok(!room.opts.schedule.includes('evrak'));
+  const s = room.opts.schedule;
+  assert.ok(s.includes('evrak'));
+  assert.ok(Math.abs(s.indexOf('evrak') - s.indexOf('asansor')) > 1, 'the two live games are not back to back');
+  assert.equal(s[s.length - 1], 'final');
   room.dispose();
 });
 
@@ -94,10 +97,14 @@ test('TV reports: go, pick, drop, deliver score once; hits buzz the phone; then 
   assert.equal(g.sub, 'fight');
   g.onTv(live('pick', { id: 'a', step: 200 }));
   g.onTv(live('pick', { id: 'b', step: 201 })); // someone already holds it: ignored
+  // Only the carrier's phone says that it has the case.
+  assert.equal(g.phoneView(room.players[0]).carrying, true);
+  assert.equal(g.phoneView(room.players[1]).carrying, false);
   g.onTv(live('hit', { id: 'a' }));
   assert.deepEqual(room.sent.pop(), { id: 'a', msg: { t: 'buzz', kind: 'hit' } });
   g.onTv(live('drop', { id: 'b', by: 'a', step: 250 })); // b does not hold it: ignored
   g.onTv(live('drop', { id: 'a', by: 'b', step: 300 }));
+  assert.equal(g.phoneView(room.players[0]).carrying, false, 'the case was knocked loose');
   g.onTv(live('pick', { id: 'b', step: 330 }));
   g.onTv(live('deliver', { id: 'b', points: 3, critical: false, step: 400 })); // wrong points
   g.onTv(live('deliver', { id: 'a', points: 1, critical: false, step: 400 })); // not the holder
@@ -107,6 +114,7 @@ test('TV reports: go, pick, drop, deliver score once; hits buzz the phone; then 
   assert.deepEqual(g.score.get('b'), { points: 1, deliveries: 1, holdSteps: 90, steals: 1 });
   assert.equal(room.news.length, 1);
   assert.equal(g.phoneView(room.players[1]).points, 1);
+  assert.equal(g.phoneView(room.players[1]).carrying, false, 'delivered');
   g.onTv(live('end', { step: 3780 }));
   assert.equal(g.sub, 'end');
   g.onTv(live('pick', { id: 'c', step: 3800 })); // after the end: ignored

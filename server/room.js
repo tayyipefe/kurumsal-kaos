@@ -12,11 +12,12 @@ const GAMES = {
   butce: require('./games/butce'),
   muzayede: require('./games/muzayede'),
   asansor: require('./games/asansor'),
-  evrak: require('./games/evrak'), // phase 1: not in DEFAULT_SCHEDULE until the TV scene exists
+  evrak: require('./games/evrak'),
   final: require('./games/final'),
 };
 
-const DEFAULT_SCHEDULE = ['kahve', 'butce', 'muzayede', 'asansor', 'final'];
+// The two live 3D games (evrak, asansor) are kept apart so the phones' thumbs get a rest.
+const DEFAULT_SCHEDULE = ['kahve', 'butce', 'evrak', 'muzayede', 'asansor', 'final'];
 const MAX_PLAYERS = 4;
 const MIN_PLAYERS = 2;
 const READY_PHASES = new Set(['intro', 'roundIntro', 'results']);

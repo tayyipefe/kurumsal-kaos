@@ -4,7 +4,7 @@
 > **Nasıl kullanılır:** Sahibi bu dosyayı yeni bir konuşmanın ilk mesajı olarak yapıştırır ya da yükler. Sen bu belgeyi okuyarak projenin **bugüne kadar yapılanları, alınan kararları ve sıradaki işi** öğrenirsin. Sahibi baştan anlatmak zorunda kalmamalı.
 > **Önemli:** Bu dosya `docs/DURUM_VE_DEVAM_PROMPTU.md` olarak projede durur. **Her adım bitince "Yapılan işlemler günlüğü" bölümüne yeni girdi ekle ve "Şu anki durum" tablosunu güncelle** (Bölüm 10'daki şablonla). Dosyayı güncellemeden adımı bitmiş sayma.
 
-**Son güncelleme:** 13 Aralık 2026 gecesi (Evrak Kapışması Aşama 1, `evrak-kapismasi-asama1` dalı, `gece-13-aralik` üzerine; ADIM 2d yarıda)
+**Son güncelleme:** 13 Aralık 2026 gecesi (Evrak Kapışması Aşama 2: 3B sahne, `evrak-kapismasi-asama2` dalı, `evrak-kapismasi-asama1` üzerine; ADIM 2d yarıda)
 
 ---
 
@@ -37,7 +37,8 @@
 | 2c | Asansör Kavgası 3D'nin TV sahnesi (+ hissettirmenin ilk kısmı) | ✅ Bitti, **sahibi onayladı** ("2c onaylandı") | `4d437ba` |
 | 2c+ | 2c sonrası düzeltmeler: kat sayısı, InstancedMesh, Düşük kalite, bot süre raporu | ✅ Yapıldı, **PR'da, sahibin onayını bekliyor** | dal `gece-13-aralik` |
 | **2d** | **Telefon kumandası (canlı maç TV'de)** | 🔶 **Yarıda:** kod 13 Aralık'ta yazıldı, otomatik testler geçiyor, gerçek telefonla denenmedi | `fe75090` |
-| E1 | **Evrak Kapışması Aşama 1:** kurallar, sunucu, testler, bot raporu (sahne yok) | ✅ Yapıldı, **PR'da, sahibin onayını bekliyor**; Aşama 2 (3B sahne) sahibi "3B sahneye geç" deyince | dal `evrak-kapismasi-asama1` |
+| E1 | **Evrak Kapışması Aşama 1:** kurallar, sunucu, testler, bot raporu (sahne yok) | ✅ Yapıldı, **PR'da, sahibin onayını bekliyor** | dal `evrak-kapismasi-asama1` |
+| E2 | **Evrak Kapışması Aşama 2:** TV'de 3B ofis sahnesi, HUD, telefon kumandası, parti sırasına girdi, `/evrak-testi` | 🔶 **PR'da;** otomatik testler geçiyor, **tarayıcıda/gerçek telefonla denenmedi** (bulutta tarayıcı yoktu) | dal `evrak-kapismasi-asama2` |
 | 2e | Ses (web ses sentezi; müzik yok) | ⏳ | — |
 | 2f | Hissettirme cilası (2c'de yapılmayanlar) | ⏳ | — |
 | 2g | Oynanabilirlik testi + ayar | ⏳ | — |
@@ -48,7 +49,7 @@
 
 > **Adım numaraları değişti (13 Aralık):** eski planda 2d hissettirme, 2e ses, 2f kumanda idi. 2c sahnesi hissettirmenin bir kısmını zaten içerdiği ve kumanda öne alındığı için şimdi **2d = telefon kumandası, 2e = ses, 2f = kalan hissettirme, 2g = oynanabilirlik testi.**
 
-**Test durumu (son bilinen):** `npm test` → **116/116 geçti** (13 Aralık gecesi, `evrak-kapismasi-asama1` dalında, Node 22; `gece-13-aralik`'taki 69 test aynen geçiyor).
+**Test durumu (son bilinen):** `npm test` → **120/120 geçti** (13 Aralık gecesi, `evrak-kapismasi-asama2` dalında, Node 22; önceki 116 test silinmeden ya da gevşetilmeden geçiyor).
 
 ---
 
@@ -179,11 +180,24 @@ Sahibi `localhost:3101/gorunum-testi` sayfasını açıp 23 saniyelik sessiz bir
 - Sahibinin geri bildirimi: (bekleniyor)
 - Açık sorular: kritik çanta kuralı (normal çantanın geri alınması) uygun mu; depodaki işaret sırası ●■▲◆ şartname taslağındaki ●▲■◆ ile farklı (depodaki kullanıldı); Aşama 2 için "3B sahneye geç" onayı.
 
+### ADIM E2: Evrak Kapışması Aşama 2 (3B sahne + HUD + telefon): dal `evrak-kapismasi-asama2` (13 Aralık gecesi, bulutta Claude)
+- Sahibi "3B sahneye geç" dedi. Taban: `evrak-kapismasi-asama1`. Ayrı PR; birleştirme yok, master'a dokunulmadı. Protokol değişmedi, yeni bağımlılık ve indirilmiş varlık yok, three.js'e dokunulmadı.
+- Yeni: `public/3d/evrak-scene.js` (EvrakScene, AsansorScene ile aynı arayüz): önde halı ofis, arkada parke arşiv; alçak cam bölme ve kapıda kuralların sürgülü cam paneli (sarı-siyah kenar, zeminde ray); masalar kuralların kutularından; 3 arşiv noktası zeminde halka + arka duvarda tabela (ARŞİV A/B/C); aktif nokta yeşil + ışık sütunu + "TESLİM ET" etiketi + ok, sıradaki turuncu yanıp söner, teslim sayacı zeminde dolan halka; zeminde "KISA · RİSKLİ" (kapı) ve "UZUN · GÜVENLİ" (koridorlar) okları; çanta modeli (normal kahverengi "GİZLİ", kritik altın "+5"), taşınırken başın üstünde (kollar yukarı), yerdeyken dönerek yatar + işaret halkası, düşünce kısa yay çizer; hamle hazırlığı yerde oyuncu renginde ok, sersemleme yıldızları, PAT!/ÇAT!/HOP!/KAPTI!/+1/+5 patlamaları. Kamera 45° (3/4 görünüm), tüm alanı, kenar oyuncuları ve başta taşınan çantayı HUD'un boş bıraktığı banda sığdıracak uzaklığı ekran oranına göre kendisi hesaplar; sarsıntı yok.
+- Yeni: `public/tv-evrak.js` (`KK3D.evrak`): maçı TV'de koşturur, raporları testlerin denetlediği `toReports()` ile yollar; HUD: sol üst süre (son 10 sn kırmızı), sağ üst HEDEF → ARŞİV X + sıradaki + TAŞIYAN: numara işaret ad + teslim çubuğu ("TESLİM x/1.0 sn · HAMLE İLE KESİLEBİLİR"), altta kartlar (rozet, işaret+ad, puan, durum: ÇANTA SENDE / sersemledi / telefon bağlı değil / n. oldu), ortada duyurular (geri sayım, BAŞLA!, arşiv değişiyor, KRİTİK ÇANTA GELİYOR! +5, teslim +n), bitiş kartı. Gösterilen puan = sunucunun önceki maçlardan bildiği + bu maçtaki.
+- Yeni: `public/phone.js` `SCREENS.evrak` (Asansör kumandasının ayrı kopyası, Asansör'e dokunulmadı): sol yarı "SOL BAŞPARMAK · HAREKET" çubuk, sağ yarı "OMUZ HAMLESİ" dokunma; dokununca 1 sn sönük, sonra parlar (TV'deki gerçek bekleme ile aynı süre, telefonda sayılır); üstte numara + işaret, "BAĞLI · ÇANTA TAŞIYOR" / "BAĞLI" / "BAĞLANTI YOK"; taşırken üst şerit çanta rengine döner. Sunucu `phoneView`'a `carrying` eklendi, alma/düşürme/geri almada ekran yenilenir.
+- Değişen: `server/room.js` `DEFAULT_SCHEDULE` = kahve, butce, **evrak**, muzayede, asansor, final (iki canlı oyun arka arkaya değil; geri almak tek satır). `tv.html`, `tv.js` (`BUILDERS.evrak`), `tv.css` (HUD), `art.js` (evrak simgesi: evrak çantası), `server/hub.js` (`/evrak-testi`).
+- Yeni deneme sayfası: `/evrak-testi` (gerçek TV ekranı, sahte oda, botlar; `?kisi=2|3|4`, `?ben` ile 1 numarayı WASD + Boşluk ile oynarsın, `?kalite=dusuk`; altta canlı FPS / çizim çağrısı / üçgen sayısı, H gizler).
+- Testler: `test/evrak-sahne.test.js` (3 test): 2-3-4 kişi bot maçlarında her oyuncunun ayağı ve başı, çanta, 3 arşiv noktası ve tabelası 16:9 ekranda ve HUD panellerinin dışında; çanta kurallardaki yerinde; aktif nokta ışığı kuralların arşivinde; panel kuralların yerinde; tüm TV ekranı Node'da sahte DOM ile telefon paketlerinden (0x81 başlıklı) bir maç oynar, HUD metinleri, rapor sayıları, bitiş kartı, telefon susunca "telefon bağlı değil", yeni maç numarasıyla yeni maç; sayfa ve modüller sunuluyor. `evrak-tv.test.js`: `carrying` denetimi eklendi, "varsayılan sırada değil" testi "sırada ve Asansör'le arka arkaya değil" oldu. `full-game.test.js`: varsayılan tam oyun artık Evrak'ı da oynuyor; bot kumandasının her canlı oyunda yeniden başlaması düzeltildi (anahtar tura bağlandı).
+- **Dürüst sınırlar:** Bulutta tarayıcı kurulamadı (Playwright Chromium indirmesi başarısız, ikinci deneme otomatik izin kontrolünce engellendi), bu yüzden **ekran görüntüsü yok, FPS/çizim çağrısı ölçülmedi**; WebGL'de hiç çizilmedi. Yerleşim ve "herkes ekranda" ölçümleri Node'da kamera izdüşümüyle yapıldı, gözle bakılmadı. Gerçek telefonla, gerçek TV'de ve insanlarla **denenmedi**. Lider TV değişimi ve kopma tarayıcıda denenmedi (yalnız Node testinde maç numarası).
+- Bilinen not: 4 kişi 4 saldırgan (`kisa`) bot ile bir tohumda 60 sn'de hiç teslim olmadı (karışık tarzlarla oluyor). İnsanlarda da böyle olursa denge ayarı gerekebilir.
+- Sahibinin geri bildirimi: (bekleniyor)
+- Açık sorular: kamera uzaklığı (4 kişide karakterler 1080p'de yaklaşık 70 piksel boy; yakın takip istenirse oyuncuları izleyen kamera yapılabilir); Evrak'ın parti sırasındaki yeri.
+
 ---
 
 ## 5. SIRADAKİ İŞ: ADIM 2d telefon kumandasını bitir (sahibi onaylayınca)
 
-> **Evrak Kapışması:** Aşama 1 PR'da. Aşama 2 (TV'de 3B sahne, telefon ekranı) yalnızca sahibi **"3B sahneye geç"** deyince başlar. Sahne gelince `evrak` `DEFAULT_SCHEDULE`'a eklenebilir (sahibine sor).
+> **Evrak Kapışması:** Aşama 1 ve Aşama 2 (3B sahne, HUD, telefon) ayrı PR'larda. Sıradaki: sahibinin PC'de `/evrak-testi` ve `/tv` + telefonlarla denemesi, sonra geri bildirime göre düzeltme.
 
 Önce: `gece-13-aralik` PR'ı sahibince incelenip birleştirilsin (ya da düzeltme istensin).
 

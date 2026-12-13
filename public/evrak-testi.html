@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kurumsal Kaos — Evrak Kapışması (deneme)</title>
+  <link rel="stylesheet" href="/tv.css">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #141a2b; }
+    #host { position: fixed; inset: 0; }
+    #dev { position: fixed; left: 50%; bottom: 0.4rem; transform: translateX(-50%); z-index: 50; display: flex; gap: 0.4rem; align-items: center; padding: 0.35rem 0.5rem; font-size: 0.8rem; background: #fdfefe; border: 0.12rem solid #18213a; border-radius: 0.6rem; opacity: 0.92; }
+    #dev button { font: inherit; font-weight: 600; color: #18213a; background: #fff; border: 0.12rem solid #18213a; border-radius: 0.45rem; padding: 0.15rem 0.5rem; cursor: pointer; }
+    #dev button[aria-pressed="true"] { background: #18213a; color: #fff; }
+    #dev button:focus-visible { outline: 0.2rem solid #2d7dd2; outline-offset: 0.12rem; }
+    #olcum { font-variant-numeric: tabular-nums; min-width: 15rem; text-align: right; color: #4b5670; }
+    #dev.hide { opacity: 0; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <div id="host" class="live3d-host"></div>
+  <nav id="dev" aria-label="Deneme düğmeleri">
+    <button id="restart">Yeniden başlat</button>
+    <button data-n="2">2 kişi</button>
+    <button data-n="3">3 kişi</button>
+    <button data-n="4" aria-pressed="true">4 kişi</button>
+    <button id="me" aria-pressed="false">1 numarayı ben oynayayım</button>
+    <span id="keys" hidden>WASD yürü, Boşluk omuz hamlesi</span>
+    <button id="quality">Kalite: Yüksek</button>
+    <button id="hide">Gizle (H)</button>
+    <span id="olcum">ölçülüyor…</span>
+  </nav>
+  <script src="/art.js"></script>
+  <script src="/shared/protocol.js"></script>
+  <script type="module" src="/evrak-testi.js"></script>
+</body>
+</html>

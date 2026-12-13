@@ -74,7 +74,7 @@ function attachBot(ph, style) {
       case 'evrak':
         // The live controller: 20-byte input frames, a stick and a press counter.
         if (v.sub === 'fight' && !v.out) {
-          once('move', () => {
+          once(`move${r}`, () => {
             let seq = 0;
             let hits = 0;
             ph.shover = setInterval(() => {
@@ -252,7 +252,7 @@ test('four phones play a whole game end to end', { timeout: 90000 }, async () =>
     assert.deepEqual(kahveInfo.prizes, [300, 200, 100, 50]);
     assert.equal(kahveInfo.hasTasks, false);
     assert.deepEqual(kahveInfo.news, []);
-    assert.deepEqual(tv.state.plan.map((s) => s.state), ['now', 'next', 'next', 'next', 'next']);
+    assert.deepEqual(tv.state.plan.map((s) => s.state), ['now', 'next', 'next', 'next', 'next', 'next']);
     await Promise.all(phones.map((p) => p.waitFor((c) => c.view.screen === 'roundIntro', 3000, 'kahve intro on phone')));
     assert.ok(phones.every((p) => !p.view.task), 'no secret task in the first round');
     assert.ok(phones.every((p) => p.view.help && p.view.help.guide.goal), 'the help button has the rules');
@@ -295,6 +295,20 @@ test('four phones play a whole game end to end', { timeout: 90000 }, async () =>
     const inboxes = phones.map((p) => p.msgs.filter((m) => m.t === 'view' && m.v.screen === 'butce').flatMap((m) => m.v.inbox));
     assert.ok(inboxes[1].some((x) => x.from === 'Efe' && x.amount === 50), 'Ayşe got the bribe');
     assert.ok(inboxes[2].length === 0, 'Mert saw no bribe');
+
+    // Evrak Kapışması: the TV runs the live match from the phones' input frames and reports it;
+    // the server's places follow the TV's ranking.
+    assert.equal(tv.state.next.key, 'evrak', 'the bütçe results say Evrak comes next');
+    await tv.waitFor((c) => c.state.phase === 'play' && c.state.game && c.state.game.key === 'evrak', 20000, 'evrak play');
+    const evrak = await runEvrakOnTv(tv);
+    assert.equal(evrak.relayed, 4, "every phone's live frames reached the TV");
+    await tv.waitFor((c) => c.state.phase === 'results' && c.state.results.key === 'evrak', 20000, 'evrak results');
+    for (const r of tv.state.results.rows) {
+      const place = evrak.game.ranking.findIndex((g) => g.includes(r.id)) + 1;
+      const before = evrak.game.ranking.slice(0, place - 1).reduce((n, g) => n + g.length, 0);
+      assert.equal(r.pos, before + 1, `${r.id} place in Evrak`);
+    }
+    await Promise.all(phones.map((p) => p.waitFor((c) => !p.shover, 3000, 'evrak controllers stop')));
 
     // Müzayede: TV never learns who bought what.
     await tv.waitFor((c) => c.state.phase === 'results' && c.state.results.kind === 'auction', 20000, 'auction results');
