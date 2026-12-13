@@ -4,7 +4,7 @@
 > **Nasıl kullanılır:** Sahibi bu dosyayı yeni bir konuşmanın ilk mesajı olarak yapıştırır ya da yükler. Sen bu belgeyi okuyarak projenin **bugüne kadar yapılanları, alınan kararları ve sıradaki işi** öğrenirsin. Sahibi baştan anlatmak zorunda kalmamalı.
 > **Önemli:** Bu dosya `docs/DURUM_VE_DEVAM_PROMPTU.md` olarak projede durur. **Her adım bitince "Yapılan işlemler günlüğü" bölümüne yeni girdi ekle ve "Şu anki durum" tablosunu güncelle** (Bölüm 10'daki şablonla). Dosyayı güncellemeden adımı bitmiş sayma.
 
-**Son güncelleme:** 13 Aralık 2026 gecesi (ADIM 2c düzeltmeleri, `gece-13-aralik` dalı; ADIM 2d yarıda)
+**Son güncelleme:** 13 Aralık 2026 gecesi (Evrak Kapışması Aşama 1, `evrak-kapismasi-asama1` dalı, `gece-13-aralik` üzerine; ADIM 2d yarıda)
 
 ---
 
@@ -37,6 +37,7 @@
 | 2c | Asansör Kavgası 3D'nin TV sahnesi (+ hissettirmenin ilk kısmı) | ✅ Bitti, **sahibi onayladı** ("2c onaylandı") | `4d437ba` |
 | 2c+ | 2c sonrası düzeltmeler: kat sayısı, InstancedMesh, Düşük kalite, bot süre raporu | ✅ Yapıldı, **PR'da, sahibin onayını bekliyor** | dal `gece-13-aralik` |
 | **2d** | **Telefon kumandası (canlı maç TV'de)** | 🔶 **Yarıda:** kod 13 Aralık'ta yazıldı, otomatik testler geçiyor, gerçek telefonla denenmedi | `fe75090` |
+| E1 | **Evrak Kapışması Aşama 1:** kurallar, sunucu, testler, bot raporu (sahne yok) | ✅ Yapıldı, **PR'da, sahibin onayını bekliyor**; Aşama 2 (3B sahne) sahibi "3B sahneye geç" deyince | dal `evrak-kapismasi-asama1` |
 | 2e | Ses (web ses sentezi; müzik yok) | ⏳ | — |
 | 2f | Hissettirme cilası (2c'de yapılmayanlar) | ⏳ | — |
 | 2g | Oynanabilirlik testi + ayar | ⏳ | — |
@@ -47,7 +48,7 @@
 
 > **Adım numaraları değişti (13 Aralık):** eski planda 2d hissettirme, 2e ses, 2f kumanda idi. 2c sahnesi hissettirmenin bir kısmını zaten içerdiği ve kumanda öne alındığı için şimdi **2d = telefon kumandası, 2e = ses, 2f = kalan hissettirme, 2g = oynanabilirlik testi.**
 
-**Test durumu (son bilinen):** `npm test` → **69/69 geçti** (13 Aralık gecesi, `gece-13-aralik` dalında, Node 22).
+**Test durumu (son bilinen):** `npm test` → **116/116 geçti** (13 Aralık gecesi, `evrak-kapismasi-asama1` dalında, Node 22; `gece-13-aralik`'taki 69 test aynen geçiyor).
 
 ---
 
@@ -69,6 +70,7 @@
 10. **Her alt adımda ekran görüntüsü** ile öz kontrol, her adım sonunda sahibin onayı.
 11. **Grafik kalitesi:** TV'de ve `/asansor-testi`'de "Kalite: Yüksek/Düşük" düğmesi. Düşük = gölge yok, çözünürlük 3/4. Seçim tarayıcıda saklanır, `?kalite=dusuk` ile de açılır (13 Aralık).
 12. **Bulutta (Claude Code dışında) yapılan işler** ayrı dalda yapılır ve PR olarak gelir; **master'a birleştirmek sahibin onayıyla.**
+13. **İkinci canlı mini oyun: Evrak Kapışması** (şartname: sahibinin `EVRAK_KAPISMASI_GOREVI.md`'si; eski PROMPT dosyasıyla çelişirse GOREVI geçerli). Sahibi 13 Aralık'ta karara bağladı: **kritik çanta toplam 5 puan (3 + 2), üstüne çarpan yok**; hareketin adı her yerde **OMUZ HAMLESİ**. Aşama 2 (3B sahne ve telefon ekranı) sahibi "3B sahneye geç" demeden başlamaz.
 
 > Diğer açık sorular (indirme izni, TV'ye bağlanma, test için 3-4 kişi bulma vb.) `docs/ARCHITECTURE.md` sonundadır; sahibi hepsinde **"önerilerle devam"** dedi.
 
@@ -164,9 +166,24 @@ Sahibi `localhost:3101/gorunum-testi` sayfasını açıp 23 saniyelik sessiz bir
 - **Dürüst sınırlar:** Bulutta tarayıcı yoktu: **ekran görüntüsü alınmadı, gerçek FPS ölçülmedi, 4× CPU yavaşlatma ve tam ekran Chrome denenmedi.** Çizim çağrısı sayıları sahte tuvalle yapılan tahmindir, `renderer.info` değil. InstancedMesh'e geçen karo ve katların ekranda eskisi gibi göründüğü (renk, kontur, yanıp sönme) gözle kontrol edilmedi. Bot süreleri insan oyuncuların süresi değildir.
 - Sahibinden istenen: `/asansor-testi`'de kat yazısı ile plakayı, karoların ve katların görünüşünü, Kalite düğmesini ve FPS/çizim sayısını kontrol etmek; Chrome DevTools > Performance > CPU 4× slowdown ile Yüksek ve Düşük'te FPS'e bakmak; PR'ı onaylamak.
 
+### ADIM E1: Evrak Kapışması Aşama 1 (kurallar + sunucu + testler + bot raporu): dal `evrak-kapismasi-asama1` (13 Aralık gecesi, bulutta Claude)
+- Taban: PR #1'in dalı `gece-13-aralik` (`436e2a9`). Ayrı PR; master'a dokunulmadı.
+- İncelenen mimari: telefonun 20 baytlık canlı paketi `room.onPhoneBinary` ile `[0x81, koltuk]` başlığıyla TV'ye gidiyor; sıra/puan `Room.nextRound → beginPlay → finishGame → scoreRound`; yalnız lider TV (ilk bağlanan) dinleniyor, kopunca `onLeadTvGone` ve maç numarası artıyor; testler `public/logic` ESM dosyalarını `import(pathToFileURL)` ile yüklüyor. **Paket biçimi yeterli, protokol değişmedi.**
+- Yeni dosyalar: `public/logic/evrak-kapismasi.js` (saf kurallar: 1/60 sabit adım, tohumlu rastgele, hareket, çanta, düşürme, teslim sayacı, bekleme süresi, puan, bitiş, bozuk girdiyi temizleme), `public/logic/evrak-bot.js` (4 tarz bot: kisa, guvenli, avci, bekci), `server/games/evrak.js` (oda akışı, TV raporlarından puan, sıralama, lider TV, eski maç raporlarını yok sayma), `tools/evrak-bot-raporu.js`, `docs/EVRAK_BOT_RAPORU.md`, `test/evrak-mantik.test.js` (35), `test/evrak-tv.test.js` (11), `test/full-game.test.js`'e uçtan uca 1 test.
+- Değişen: `server/room.js` `GAMES`'e `evrak` eklendi ama **`DEFAULT_SCHEDULE`'a eklenmedi** (TV'de sahne yok; eklenirse maç güvenlik süresiyle herkes berabere biterdi). `test/full-game.test.js`'teki bot kumandası `evrak` ekranında da paket gönderiyor.
+- Kesinleştirilen kurallar (kodda `RULES`): 3 sn geri sayım (yürünür, hamle yok, çanta yok) + 60 sn; 2-4 kişi, kimse elenmez. Çanta ortadaki başlangıç noktasında çıkar; taşıyan %80 hızda yürür. OMUZ HAMLESİ: 0,22 sn görünür hazırlık, sonra kısa atılma; 1 sn bekleme; bir basış = bir hamle (basılı tutmak tekrar etmez; bekleme bitmeden 0,12 sn içindeki basış sayılır). Taşıyana isabet eden ve onu sersemleten hamle çantayı %60 olasılıkla (tohumlu) düşürür; yeni alınan çanta 0,5 sn düşmez; düşüren 1 sn geri alamaz; sersemleme 0,35 sn, ardından 0,5 sn tekrar sersemlemez (kilitleme yok). Teslim: aktif arşivde 1 sn kalmak; dışarı itilirse sayaç sıfırlanır. Aktif arşiv 12-15 sn'de bir değişir, yenisi 2 sn önce duyurulur. Çanta teslimden sonra 2 kişide 2 sn, 3-4 kişide 1,5 sn içinde aynı yerde çıkar. Normal teslim 1, kritik 5 (3 + 2). **Kritik çanta: son 15 sn başlarken (2 sn önce duyurulur) oyundaki normal çanta puansız geri alınır, kritik çanta ortada çıkar; her maçta tam bir kez.** Hamle puan vermez. Sıralama: puan, teslim sayısı, çantayı taşıma süresi, sonra beraberlik (koltuk/ad sırası yok). Aynı adımdaki çarpışma ve alma önceliği her adım tohumla karışan sırayla çözülür. Duvara sert çarpan 0,25 sn sendeler. 2 kişide alan küçük ve açık (2 masa), 3-4 kişide geniş (4 masa, geniş kapı ve koridor). Kısa yol: ortadaki kayan cam panelli kapı; güvenli yol: yan koridorlar. Koltuk numarası + işaret (●■▲◆) + renk birlikte.
+- Lider TV değişirse: o ana kadar teslim edilen puanlar korunur, yeni maç tam süre başlar, kritik çanta yeni maçta yine bir kez.
+- Doğrulanan: `npm test` **116/116** (69 eski + 47 yeni). Sunucunun yalnız TV raporlarından tuttuğu puan/teslim/taşıma süresi 24 tohumda kuralların kendi sayımıyla birebir. 450 tohumlu bot maçı (her oyuncu sayısı için 150): NaN yok; koltuklara göre tek başına 1.lik 2 kişide %50/%50, 3 kişide %34/%30/%36, 4 kişide %22/%25/%26/%27. Ayrıntı `docs/EVRAK_BOT_RAPORU.md`.
+- Denge uyarısı (değiştirilmedi): kritik çanta maçların ~%44'ünde teslim ediliyor ve ~%26'sında birinciyi o belirliyor (1 puan olsaydı ~%15). 5 puan sahibinin kararı; onaysız değiştirilmedi.
+- **Dürüst sınırlar:** 3B sahne, TV sayfası ve telefon ekranı **yok** (telefon `evrak` ekranını tanımıyor, bekleme ekranı gösterir). Gerçek telefonla ve insanlarla **denenmedi**; bot sonuçları insan testi değildir (botların isabeti %74-96, insanlar daha az isabet ettirir). Bulutta tarayıcı yoktu, ekran görüntüsü yok.
+- Sahibinin geri bildirimi: (bekleniyor)
+- Açık sorular: kritik çanta kuralı (normal çantanın geri alınması) uygun mu; depodaki işaret sırası ●■▲◆ şartname taslağındaki ●▲■◆ ile farklı (depodaki kullanıldı); Aşama 2 için "3B sahneye geç" onayı.
+
 ---
 
 ## 5. SIRADAKİ İŞ: ADIM 2d telefon kumandasını bitir (sahibi onaylayınca)
+
+> **Evrak Kapışması:** Aşama 1 PR'da. Aşama 2 (TV'de 3B sahne, telefon ekranı) yalnızca sahibi **"3B sahneye geç"** deyince başlar. Sahne gelince `evrak` `DEFAULT_SCHEDULE`'a eklenebilir (sahibine sor).
 
 Önce: `gece-13-aralik` PR'ı sahibince incelenip birleştirilsin (ya da düzeltme istensin).
 
