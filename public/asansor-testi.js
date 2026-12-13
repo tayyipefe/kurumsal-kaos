@@ -157,7 +157,7 @@ function updateHud() {
     c.el.classList.toggle('out', !standing);
     c.el.classList.toggle('win', places.get(b.id) === 1);
   });
-  $('floorNo').textContent = `Kat ${view.topFloor - 3}`;
+  $('floorNo').textContent = `Kat ${view.currentFloor()}`;
   // "SEN" over the keyboard player.
   const you = $('you');
   const me = game.body(1);

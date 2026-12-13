@@ -70,6 +70,19 @@ test('the TV scene follows whole bot matches and keeps standing players on scree
       if (tile.t.state === TILE.WARN) assert.ok(Math.abs(tile.mesh.position.y + 0.13) < 0.02, `seed ${seed}: shaking tile ${tile.t.i} left its place`);
     }
     for (const a of view.actors) assert.equal(a.ch.root.visible, a.body.state !== 'out', `seed ${seed}: player ${a.body.id}`);
+    // The floor number the HUD shows is the plate the winner shot shows (owner's 2c note:
+    // the HUD said "Kat 10" over a "KAT 9" plate).
+    view.camera.updateMatrixWorld();
+    const shown = view.currentFloor();
+    const seg = view.shaft.segments.find((x) => x.userData.floor === shown);
+    assert.ok(seg, `seed ${seed}: no plate for floor ${shown}`);
+    seg.updateMatrixWorld(true);
+    const plate = seg.children.find((c) => c.geometry && c.geometry.type === 'PlaneGeometry');
+    plate.getWorldPosition(v);
+    assert.ok(v.y <= 0, `seed ${seed}: floor ${shown} plate is above the lift floor`);
+    v.project(view.camera);
+    assert.ok(Math.abs(v.x) < 1 && Math.abs(v.y) < 1, `seed ${seed}: plate ${shown} is not in the winner shot (${v.x.toFixed(2)}, ${v.y.toFixed(2)})`);
+    assert.ok(shown >= 3, `seed ${seed}: the lift starts at floor 3 and only climbs`);
     assert.ok(view.effects.items.length < 40, `seed ${seed}: ${view.effects.items.length} effects left over`);
     view.dispose();
   }

@@ -16,6 +16,7 @@ const FLOOR_H = 3.6; // one storey of the tower
 const RISE = 0.9; // m/s the lift climbs: the shaft walls slide down
 const SLAB = 0.26; // tile thickness
 const SEGMENTS = 6;
+const PLATE_Y = 3.05; // floor plate above a landing's slab
 
 const angleTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
@@ -209,7 +210,7 @@ function buildShaft(game) {
     for (const side of [-1, 1]) s.add(solid(new THREE.BoxGeometry(0.98, 2.3, 0.08), doorMat, { x: side * 0.51, y: 1.45, z: bz + 0.14, outline: 0.015 }));
     const plateMat = new THREE.MeshBasicMaterial({ map: plateTexture(i + 1) });
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.45), plateMat);
-    plate.position.set(0, 3.05, bz + 0.13);
+    plate.position.set(0, PLATE_Y, bz + 0.13);
     s.add(plate);
     s.userData = { plateMat, floor: i + 1 };
     group.add(s);
@@ -479,6 +480,20 @@ export class AsansorScene {
 
   actor(id) {
     return this.actors.find((a) => a.body.id === id);
+  }
+
+  /**
+   * The floor the lift is at, as the plates on the shaft wall show it: the highest plate
+   * at or below the lift floor. The 45-degree camera looks down the shaft, so this is the
+   * plate in view right behind the players (the one above is mostly out of the picture).
+   * HUDs must use this, not topFloor (the newest segment, two plates higher).
+   */
+  currentFloor() {
+    let best = -Infinity;
+    for (const s of this.shaft.segments) {
+      if (s.position.y + PLATE_Y <= 0 && s.userData.floor > best) best = s.userData.floor;
+    }
+    return Number.isFinite(best) ? best : 1;
   }
 
   shake(amount) {
