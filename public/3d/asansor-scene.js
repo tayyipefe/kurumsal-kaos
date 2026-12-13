@@ -5,6 +5,7 @@
 // Browser only: several surfaces are painted on canvases.
 import * as THREE from '../vendor/three/three.module.js';
 import { toon, solid, INK, setOutlineViewport, instancedSolid, mergeParts } from './toon.js';
+import { QUALITY } from './quality.js';
 import { buildCharacter } from './characters.js';
 import { Puppet } from './anim.js';
 import { playerMarker } from './marker.js';
@@ -431,9 +432,9 @@ class Effects {
 
 export class AsansorScene {
   /**
-   * @param {{ game: import('../logic/asansor.js').AsansorGame, players: Array<{ id: any, number: number, role: string }> }} opts
+   * @param {{ game: import('../logic/asansor.js').AsansorGame, players: Array<{ id: any, number: number, role: string }>, quality?: 'yuksek'|'dusuk' }} opts
    */
-  constructor({ game, players }) {
+  constructor({ game, players, quality = 'yuksek' }) {
     this.game = game;
     this.scene = new THREE.Scene();
     const bg = new THREE.Color('#141a2b');
@@ -446,6 +447,7 @@ export class AsansorScene {
     this.floor = buildFloor(game);
     this.scene.add(this.floor.group);
     this.lights();
+    this.setQuality(quality);
 
     this.actors = game.bodies.map((b, i) => {
       const p = players.find((q) => q.id === b.id) || { id: b.id, number: i + 1, role: 'stajyer' };
@@ -481,9 +483,26 @@ export class AsansorScene {
     key.shadow.bias = -0.0006;
     key.shadow.normalBias = 0.025;
     this.scene.add(key, key.target);
+    this.key = key;
     const fill = new THREE.DirectionalLight('#8fb0ff', 0.55);
     fill.position.set(7, 4, 6);
     this.scene.add(fill);
+  }
+
+  /** 'yuksek' or 'dusuk' (see quality.js): on "düşük" the sun casts no shadows. */
+  setQuality(q) {
+    const preset = QUALITY[q] || QUALITY.yuksek;
+    this.quality = QUALITY[q] ? q : 'yuksek';
+    if (this.key.castShadow === preset.shadows) return;
+    this.key.castShadow = preset.shadows;
+    if (!preset.shadows && this.key.shadow.map) {
+      this.key.shadow.map.dispose();
+      this.key.shadow.map = null;
+    }
+    // Materials compiled with (or without) shadow code must be rebuilt.
+    this.scene.traverse((o) => {
+      for (const m of [].concat(o.material || [])) m.needsUpdate = true;
+    });
   }
 
   resize(width, height, pixelRatio = 1) {

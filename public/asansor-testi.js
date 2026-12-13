@@ -5,6 +5,7 @@ import * as THREE from './vendor/three/three.module.js';
 import { AsansorGame, RULES, STEP, TILE } from './logic/asansor.js';
 import { Bot } from './logic/bot.js';
 import { AsansorScene } from './3d/asansor-scene.js';
+import { QUALITY, readQuality, saveQuality, applyQuality } from './3d/quality.js';
 import { ROLES, DESIGNS } from './3d/characters.js';
 import { SHAPE_GLYPHS } from './3d/marker.js';
 
@@ -22,8 +23,8 @@ const label = (id) => `${id} ${SHAPE_GLYPHS[id - 1]}`;
 const fullName = (id) => `${label(id)} ${PLAYERS[id - 1].name}`;
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
+let quality = readQuality(); // ?kalite=dusuk, or the "Kalite" button below
+applyQuality(renderer, null, quality);
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 $('stage').appendChild(renderer.domElement);
@@ -175,7 +176,7 @@ function restart(newSeed = (Math.random() * 1e9) >>> 0) {
   game = new AsansorGame({ players: PLAYERS.map((p) => p.id), seed });
   bots = PLAYERS.map((p, i) => new Bot(game, p.id, { seed: seed + i, skill: 0.55 + i * 0.1 }));
   if (view) view.dispose();
-  view = new AsansorScene({ game, players: PLAYERS });
+  view = new AsansorScene({ game, players: PLAYERS, quality });
   view.resize(innerWidth, innerHeight, renderer.getPixelRatio());
   lastCall = '';
   meCount = 0;
@@ -214,6 +215,17 @@ $('me').addEventListener('click', () => {
 });
 $('slow').addEventListener('click', () => (slow = toggle('slow')));
 $('pause').addEventListener('click', () => (paused = toggle('pause')));
+function showQuality() {
+  $('quality').textContent = `Kalite: ${QUALITY[quality].name}`;
+}
+$('quality').addEventListener('click', () => {
+  quality = quality === 'dusuk' ? 'yuksek' : 'dusuk';
+  saveQuality(quality);
+  applyQuality(renderer, view, quality);
+  resize();
+  showQuality();
+});
+showQuality();
 toggle('me', playMe);
 $('keys').hidden = !playMe;
 
@@ -246,7 +258,8 @@ function frame(now) {
   fpsT += real;
   if (fpsT >= 0.5) {
     fps = Math.round(frames / fpsT);
-    $('fps').textContent = `${fps} FPS`;
+    // Draw calls of the last frame (main pass + shadow pass), to compare the two qualities.
+    $('fps').textContent = `${fps} FPS · ${renderer.info.render.calls} çizim`;
     frames = 0;
     fpsT = 0;
   }

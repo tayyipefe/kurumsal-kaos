@@ -72,6 +72,26 @@
     $('btnSound').textContent = soundOn ? '🔊 Ses açık' : '🔇 Ses kapalı';
     if (soundOn) sfx('ding');
   };
+  // 3D quality (public/3d/quality.js reads the same key): "Düşük" turns shadows off and
+  // draws the picture smaller, for slower computers.
+  const qualityName = () => {
+    try {
+      return localStorage.getItem('kk.kalite') === 'dusuk' ? 'dusuk' : 'yuksek';
+    } catch {
+      return 'yuksek';
+    }
+  };
+  const showQuality = () => ($('btnQuality').textContent = qualityName() === 'dusuk' ? 'Kalite: Düşük' : 'Kalite: Yüksek');
+  showQuality();
+  $('btnQuality').onclick = () => {
+    try {
+      localStorage.setItem('kk.kalite', qualityName() === 'dusuk' ? 'yuksek' : 'dusuk');
+    } catch {
+      return;
+    }
+    showQuality();
+    dispatchEvent(new Event('kk-quality'));
+  };
   $('btnFull').onclick = () => {
     if (document.fullscreenElement) document.exitFullscreen();
     else document.documentElement.requestFullscreen().catch(() => {});

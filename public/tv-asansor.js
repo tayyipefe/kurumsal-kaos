@@ -6,6 +6,7 @@
 import * as THREE from './vendor/three/three.module.js';
 import { AsansorGame, RULES, TILE } from './logic/asansor.js';
 import { AsansorScene } from './3d/asansor-scene.js';
+import { readQuality, applyQuality } from './3d/quality.js';
 import { SHAPE_GLYPHS } from './3d/marker.js';
 
 const P = window.BrawlProtocol;
@@ -46,8 +47,8 @@ function createAsansorScreen(root, S, api) {
     box.textContent = '3B ekran açılamadı: bu tarayıcıda WebGL kapalı. Chrome ile açıp donanım hızlandırmayı aç.';
     return { update() {}, input() {}, live() {}, destroy: () => el.remove() };
   }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.shadowMap.enabled = true;
+  let quality = readQuality(); // the "Kalite" button (tv.js) changes it
+  applyQuality(renderer, null, quality);
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   $('.l3-stage').appendChild(renderer.domElement);
@@ -86,7 +87,7 @@ function createAsansorScreen(root, S, api) {
     const ids = players.filter((p) => !s.game.out.includes(p.id)).map((p) => p.id);
     game = new AsansorGame({ players: ids, seed: (s.game.seed + match * 7919) >>> 0 });
     if (view) view.dispose();
-    view = new AsansorScene({ game, players: players.filter((p) => ids.includes(p.id)) });
+    view = new AsansorScene({ game, players: players.filter((p) => ids.includes(p.id)), quality });
     resize();
     buildCards();
     $('.l3-end').classList.remove('on');
@@ -208,6 +209,12 @@ function createAsansorScreen(root, S, api) {
     if (view) view.resize(w, h, renderer.getPixelRatio());
   }
   addEventListener('resize', resize);
+  function onQuality() {
+    quality = readQuality(''); // the button wins over ?kalite=
+    applyQuality(renderer, view, quality);
+    resize();
+  }
+  addEventListener('kk-quality', onQuality);
 
   let last = performance.now();
   function frame(now) {
@@ -252,6 +259,7 @@ function createAsansorScreen(root, S, api) {
     destroy() {
       renderer.setAnimationLoop(null);
       removeEventListener('resize', resize);
+      removeEventListener('kk-quality', onQuality);
       if (view) view.dispose();
       renderer.dispose();
       renderer.forceContextLoss();

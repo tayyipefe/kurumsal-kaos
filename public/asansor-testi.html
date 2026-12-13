@@ -78,7 +78,7 @@
     #dev button { font: inherit; font-weight: 600; color: var(--ink); background: #fff; border: 0.12rem solid var(--ink); border-radius: 0.45rem; padding: 0.2rem 0.55rem; cursor: pointer; }
     #dev button[aria-pressed="true"] { background: var(--ink); color: #fff; }
     #dev button:focus-visible { outline: 0.2rem solid #2d7dd2; outline-offset: 0.12rem; }
-    #fps { font-variant-numeric: tabular-nums; min-width: 4.5rem; text-align: right; color: var(--ink-soft); }
+    #fps { font-variant-numeric: tabular-nums; min-width: 9rem; text-align: right; color: var(--ink-soft); }
     @media (prefers-reduced-motion: reduce) { #call .tape.on, .toast, #end.on { animation-duration: 0.01s; } }
   </style>
 </head>
@@ -107,6 +107,7 @@
     <span id="keys" hidden>WASD ile yürü, Boşluk ile omuz at</span>
     <button id="slow" aria-pressed="false">Yavaş çekim</button>
     <button id="pause" aria-pressed="false">Durdur</button>
+    <button id="quality">Kalite: Yüksek</button>
     <span id="fps">… FPS</span>
   </nav>
   <script type="module" src="/asansor-testi.js"></script>

@@ -116,7 +116,7 @@ test('the elevator test page and its modules are served', async () => {
     const page = await fetch(`${base}/asansor-testi`);
     assert.equal(page.status, 200);
     assert.match(await page.text(), /asansor-testi\.js/);
-    for (const file of ['/asansor-testi.js', '/3d/asansor-scene.js', '/3d/anim.js', '/3d/marker.js', '/logic/asansor.js', '/logic/bot.js']) {
+    for (const file of ['/asansor-testi.js', '/3d/asansor-scene.js', '/3d/anim.js', '/3d/marker.js', '/3d/quality.js', '/logic/asansor.js', '/logic/bot.js']) {
       const res = await fetch(base + file);
       assert.equal(res.status, 200, file);
       assert.match(res.headers.get('content-type'), /javascript/, file);
