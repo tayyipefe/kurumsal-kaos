@@ -216,8 +216,13 @@ test('four phones play a whole game end to end', { timeout: 90000 }, async () =>
     const sold = tv.state.results.sales.filter((s) => s.price).length;
     assert.equal(ownedItems, sold, 'every sold item belongs to someone');
 
-    // Asansör: real-time shoving until one remains.
-    await tv.waitFor((c) => c.msgs.some((m) => m.t === 'tick' && m.g === 'asansor'), 15000, 'asansor ticks');
+    // Asansör: the TV runs the live match and reports start, falls and the final ranking.
+    await tv.waitFor((c) => c.state.phase === 'play' && c.state.game && c.state.game.key === 'asansor', 5000, 'asansor play');
+    tv.send({ t: 'live', a: 'go', match: 1 });
+    tv.send({ t: 'live', a: 'fall', match: 1, id: ids[1], by: ids[0], step: 300 });
+    tv.send({ t: 'live', a: 'fall', match: 1, id: ids[2], by: null, step: 400 });
+    tv.send({ t: 'live', a: 'fall', match: 1, id: ids[3], by: ids[0], step: 500 });
+    tv.send({ t: 'live', a: 'end', match: 1, ranking: [[ids[0]], [ids[3]], [ids[2]], [ids[1]]] });
     await tv.waitFor((c) => c.state.phase === 'results' && c.state.results.key === 'asansor', 20000, 'asansor results');
     assert.equal(tv.state.results.rows.length, 4);
 

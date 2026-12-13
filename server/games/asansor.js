@@ -50,7 +50,10 @@ class Asansor {
 
   armSafety() {
     clearTimeout(this.safety);
-    this.safety = setTimeout(() => this.end(), this.room.opts.liveMatchMs || MATCH_MS + GRACE_MS);
+    const wait = this.room.opts.liveMatchMs
+      ? this.room.opts.liveMatchMs
+      : this.room.ms(MATCH_MS + GRACE_MS);
+    this.safety = setTimeout(() => this.end(), wait);
   }
 
   inMatch(id) {

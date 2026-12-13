@@ -12,6 +12,7 @@ const GAMES = {
   butce: require('./games/butce'),
   muzayede: require('./games/muzayede'),
   asansor: require('./games/asansor'),
+  evrak: require('./games/evrak'),
   final: require('./games/final'),
 };
 

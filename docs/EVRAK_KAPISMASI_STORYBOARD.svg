@@ -1,0 +1,331 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1380" role="img" aria-labelledby="title desc">
+  <title id="title">Evrak Kapışması — 3B oyun storyboard ve görsel yön</title>
+  <desc id="desc">Kurumsal Kaos için karakter odaklı 3B evrak çantası mücadele oyununun arena, ekran akışı, kumanda ve görsel kalite gereksinimleri.</desc>
+  <defs>
+    <linearGradient id="page" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8fbff"/>
+      <stop offset="1" stop-color="#e7edf4"/>
+    </linearGradient>
+    <linearGradient id="navy" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#172b4d"/>
+      <stop offset="1" stop-color="#243f68"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eef3f6"/>
+      <stop offset="1" stop-color="#cbd7df"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d9f3fb" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#83b9d1" stop-opacity=".5"/>
+    </linearGradient>
+    <linearGradient id="case" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff6861"/>
+      <stop offset="1" stop-color="#cb353d"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe89a"/>
+      <stop offset="1" stop-color="#eab839"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#dce4ec" stroke-width="1"/>
+    </pattern>
+    <filter id="shadow" x="-25%" y="-25%" width="150%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#142746" flood-opacity=".15"/>
+    </filter>
+    <filter id="softShadow" x="-30%" y="-30%" width="160%" height="180%">
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#172b4d" flood-opacity=".22"/>
+    </filter>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <marker id="arrowBlue" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M1 1L11 6L1 11" fill="none" stroke="#3478d4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrowRed" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M1 1L11 6L1 11" fill="none" stroke="#e2534e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <style>
+      text{font-family:Arial,Helvetica,sans-serif;fill:#172b4d}
+      .title{font-size:38px;font-weight:800;letter-spacing:.4px}
+      .subtitle{font-size:18px;fill:#566981}
+      .panelTitle{font-size:22px;font-weight:800}
+      .section{font-size:16px;font-weight:800}
+      .body{font-size:15px}
+      .small{font-size:13px}
+      .tiny{font-size:11px}
+      .white{fill:#fff}
+      .muted{fill:#60728a}
+      .line{stroke:#d7e1ea;stroke-width:2}
+      .outline{stroke:#203654;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+      .blue{fill:#3478d4}
+      .red{fill:#e2534e}
+      .green{fill:#35a56f}
+      .yellow{fill:#f1bd45}
+      .card{fill:#fff;stroke:#d9e2eb;stroke-width:2}
+    </style>
+    <g id="avatar">
+      <ellipse cx="0" cy="33" rx="22" ry="7" fill="#172b4d" opacity=".18"/>
+      <path d="M-12 21L-20 35M12 21L20 35" fill="none" stroke="#253954" stroke-width="7" stroke-linecap="round"/>
+      <path d="M-17 1Q0 -7 17 1L14 23Q0 31 -14 23Z" fill="currentColor" stroke="#172b4d" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M-15 5L-28 15M15 5L28 15" fill="none" stroke="#172b4d" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="0" cy="-14" r="15" fill="#efc7a6" stroke="#172b4d" stroke-width="3"/>
+      <path d="M-14 -17Q-10 -31 4 -29Q15 -27 15 -14L7 -19L-5 -18Z" fill="#243653"/>
+      <circle cx="-5" cy="-13" r="2" fill="#172b4d"/><circle cx="5" cy="-13" r="2" fill="#172b4d"/>
+    </g>
+    <g id="badge">
+      <circle cx="0" cy="0" r="20" fill="#fff" stroke="#172b4d" stroke-width="3"/>
+    </g>
+  </defs>
+
+  <rect width="1800" height="1380" fill="url(#page)"/>
+  <rect width="1800" height="1380" fill="url(#grid)" opacity=".55"/>
+
+  <!-- Header -->
+  <rect x="48" y="34" width="1704" height="122" rx="26" fill="url(#navy)" filter="url(#shadow)"/>
+  <rect x="78" y="61" width="14" height="66" rx="7" fill="#f1bd45"/>
+  <text x="118" y="91" class="title white">EVRAK KAPIŞMASI</text>
+  <text x="119" y="123" class="subtitle" fill="#d3dfed">3B oynanış storyboard’u · tasarım referansı · henüz bitmiş oyun görüntüsü değildir</text>
+  <g transform="translate(1450 76)">
+    <rect x="0" y="0" width="260" height="42" rx="21" fill="#ffffff" opacity=".13"/>
+    <circle cx="24" cy="21" r="8" fill="#35a56f"/>
+    <text x="44" y="27" class="small white" font-weight="700">2–4 OYUNCU · 60 SANİYE</text>
+  </g>
+
+  <!-- Main 3D TV scene panel -->
+  <g filter="url(#shadow)">
+    <rect x="48" y="184" width="1165" height="670" rx="24" class="card"/>
+    <rect x="48" y="184" width="1165" height="58" rx="24" fill="#fff"/>
+    <path d="M48 218H1213" class="line"/>
+  </g>
+  <text x="80" y="221" class="panelTitle">01 / ANA TV KADRAJI — OYUNUN GERÇEK SAHNESİ</text>
+  <g transform="translate(1018 198)">
+    <rect width="158" height="28" rx="14" fill="#eaf2fb"/>
+    <text x="79" y="19" text-anchor="middle" class="tiny" font-weight="800" fill="#3478d4">16:9 · 1080p</text>
+  </g>
+
+  <!-- Scene screen frame -->
+  <rect x="75" y="260" width="1110" height="560" rx="18" fill="#d8e2eb" stroke="#172b4d" stroke-width="3"/>
+  <rect x="87" y="272" width="1086" height="536" rx="13" fill="#f4f7f9"/>
+
+  <!-- back wall and windows -->
+  <path d="M87 272H1173V430L87 430Z" fill="#edf3f7"/>
+  <path d="M105 286H398V390H105Z" fill="url(#glass)" stroke="#7798aa" stroke-width="3"/>
+  <path d="M251 286V390M105 339H398" stroke="#fff" stroke-width="5" opacity=".8"/>
+  <path d="M427 286H640V391H427Z" fill="#e9e2d4" stroke="#455a72" stroke-width="3"/>
+  <rect x="444" y="300" width="178" height="24" rx="5" fill="#253b5b"/>
+  <text x="533" y="317" text-anchor="middle" class="tiny white" font-weight="800">GİZLİ SÖZLEŞME</text>
+  <path d="M675 286H930V390H675Z" fill="#e0e9ef" stroke="#7b91a6" stroke-width="3"/>
+  <path d="M696 306H908M696 331H877M696 356H892" stroke="#93a6b8" stroke-width="5" stroke-linecap="round"/>
+  <path d="M955 286H1154V390H955Z" fill="#d7e4eb" stroke="#7b91a6" stroke-width="3"/>
+  <rect x="978" y="306" width="154" height="63" rx="8" fill="#273c5a"/>
+  <text x="1055" y="330" text-anchor="middle" class="tiny white" font-weight="700">AKTİF HEDEF</text>
+  <text x="1055" y="353" text-anchor="middle" class="small white" font-weight="800">ARŞİV B</text>
+
+  <!-- floor perspective -->
+  <path d="M87 430L1173 430V808H87Z" fill="url(#floor)"/>
+  <path d="M87 430L630 430L335 808H87Z" fill="#e7edf1"/>
+  <path d="M630 430L1173 430V808H335Z" fill="#dce5eb"/>
+  <path d="M87 430H1173M87 522H1173M87 635H1173M87 752H1173" stroke="#b9c7d2" stroke-width="2" opacity=".7"/>
+  <path d="M188 430L110 808M352 430L290 808M520 430L486 808M694 430L695 808M867 430L905 808M1035 430L1093 808" stroke="#c2ced7" stroke-width="2" opacity=".62"/>
+
+  <!-- office furniture / cover -->
+  <g filter="url(#softShadow)">
+    <path d="M120 487L257 450L317 480L181 521Z" fill="#a9805d" class="outline"/>
+    <path d="M181 521V563M300 486V531M136 501V546" stroke="#624e42" stroke-width="7"/>
+    <rect x="163" y="463" width="44" height="25" rx="4" fill="#344b65" transform="rotate(-15 163 463)"/>
+    <path d="M917 486L1040 450L1112 481L986 520Z" fill="#a9805d" class="outline"/>
+    <path d="M986 520V560M1095 490V534M935 500V544" stroke="#624e42" stroke-width="7"/>
+    <rect x="1008" y="461" width="42" height="25" rx="4" fill="#344b65" transform="rotate(15 1008 461)"/>
+  </g>
+
+  <!-- moving partition with visible route gap -->
+  <g filter="url(#softShadow)">
+    <path d="M393 483L517 448L529 458L405 494Z" fill="#8bb7c8" stroke="#35526e" stroke-width="3"/>
+    <path d="M405 494V585M517 459V550" stroke="#35526e" stroke-width="5"/>
+    <path d="M621 482L745 447L757 457L633 493Z" fill="#8bb7c8" stroke="#35526e" stroke-width="3"/>
+    <path d="M633 493V584M745 458V548" stroke="#35526e" stroke-width="5"/>
+    <circle cx="419" cy="497" r="6" fill="#f1bd45"/><circle cx="646" cy="497" r="6" fill="#f1bd45"/>
+  </g>
+
+  <!-- delivery zones -->
+  <g>
+    <ellipse cx="250" cy="679" rx="87" ry="31" fill="#3478d4" opacity=".15" stroke="#3478d4" stroke-width="5" stroke-dasharray="10 8"/>
+    <path d="M213 667L250 646L287 667L250 688Z" fill="#3478d4" stroke="#172b4d" stroke-width="3"/>
+    <text x="250" y="725" text-anchor="middle" class="tiny" font-weight="800">ARŞİV A</text>
+    <ellipse cx="925" cy="576" rx="89" ry="30" fill="#f1bd45" opacity=".18" stroke="#d09c26" stroke-width="5"/>
+    <path d="M886 564L925 542L964 564L925 586Z" fill="url(#gold)" stroke="#172b4d" stroke-width="3"/>
+    <text x="925" y="620" text-anchor="middle" class="tiny" font-weight="800">AKTİF · ARŞİV B</text>
+    <ellipse cx="749" cy="712" rx="83" ry="28" fill="#35a56f" opacity=".12" stroke="#35a56f" stroke-width="4" stroke-dasharray="7 7"/>
+    <path d="M712 700L749 679L786 700L749 721Z" fill="#35a56f" stroke="#172b4d" stroke-width="3"/>
+    <text x="749" y="755" text-anchor="middle" class="tiny" font-weight="800">ARŞİV C</text>
+  </g>
+
+  <!-- short / safe route hints -->
+  <path d="M300 649Q488 551 836 568" fill="none" stroke="#e2534e" stroke-width="7" stroke-dasharray="13 10" marker-end="url(#arrowRed)" opacity=".85"/>
+  <rect x="423" y="573" width="139" height="27" rx="13" fill="#fff0ef"/>
+  <text x="492" y="591" text-anchor="middle" class="tiny" font-weight="800" fill="#c13e3a">KISA · RİSKLİ</text>
+  <path d="M300 675Q430 747 642 735Q794 725 855 611" fill="none" stroke="#3478d4" stroke-width="6" stroke-dasharray="12 10" marker-end="url(#arrowBlue)" opacity=".8"/>
+  <rect x="492" y="746" width="138" height="26" rx="13" fill="#edf4fc"/>
+  <text x="561" y="764" text-anchor="middle" class="tiny" font-weight="800" fill="#3478d4">UZUN · GÜVENLİ</text>
+
+  <!-- players -->
+  <g transform="translate(302 598) scale(1.05)" style="color:#3478d4" filter="url(#softShadow)"><use href="#avatar"/></g>
+  <g transform="translate(708 610) scale(1.02)" style="color:#e2534e" filter="url(#softShadow)"><use href="#avatar"/></g>
+  <g transform="translate(535 685) scale(.92)" style="color:#35a56f" filter="url(#softShadow)"><use href="#avatar"/></g>
+  <g transform="translate(990 675) scale(.92)" style="color:#f1bd45" filter="url(#softShadow)"><use href="#avatar"/></g>
+
+  <!-- number badges -->
+  <g transform="translate(302 548)"><use href="#badge"/><text y="6" text-anchor="middle" class="small" font-weight="900">1 ●</text></g>
+  <g transform="translate(708 560)"><use href="#badge"/><text y="6" text-anchor="middle" class="small" font-weight="900">2 ▲</text></g>
+  <g transform="translate(535 639)"><use href="#badge"/><text y="6" text-anchor="middle" class="small" font-weight="900">3 ■</text></g>
+  <g transform="translate(990 629)"><use href="#badge"/><text y="6" text-anchor="middle" class="small" font-weight="900">4 ◆</text></g>
+
+  <!-- briefcase in carrier hands -->
+  <g transform="translate(741 624) rotate(-8)" filter="url(#glow)">
+    <path d="M-22 8H23V37H-22Z" fill="url(#case)" stroke="#702a35" stroke-width="3"/>
+    <path d="M-10 8V1Q0 -8 10 1V8" fill="none" stroke="#702a35" stroke-width="4"/>
+    <path d="M-5 18H6V27H-5Z" fill="#f7d56d" stroke="#702a35" stroke-width="2"/>
+  </g>
+  <rect x="761" y="586" width="130" height="26" rx="13" fill="#fff0ef"/>
+  <text x="826" y="604" text-anchor="middle" class="tiny" font-weight="800" fill="#c13e3a">TAŞIYAN: OYUNCU 2</text>
+
+  <!-- scene title / HUD -->
+  <g>
+    <rect x="101" y="288" width="254" height="42" rx="12" fill="#172b4d" opacity=".94"/>
+    <text x="122" y="315" class="small white" font-weight="800">EVRAK KAPIŞMASI</text>
+    <rect x="1004" y="286" width="145" height="44" rx="13" fill="#172b4d"/>
+    <text x="1076" y="315" text-anchor="middle" class="panelTitle white">00:42</text>
+    <rect x="371" y="288" width="278" height="42" rx="12" fill="#fff" stroke="#d7e1ea" stroke-width="2"/>
+    <text x="510" y="315" text-anchor="middle" class="small" font-weight="800">HEDEF → ARŞİV B</text>
+    <rect x="96" y="764" width="254" height="31" rx="15" fill="#fff" opacity=".96"/>
+    <text x="223" y="785" text-anchor="middle" class="tiny" font-weight="800">TESLİM 1.0 sn · HAMLE İLE KESİLEBİLİR</text>
+  </g>
+
+  <!-- right rail: phone control -->
+  <g filter="url(#shadow)">
+    <rect x="1240" y="184" width="512" height="670" rx="24" class="card"/>
+    <rect x="1240" y="184" width="512" height="58" rx="24" fill="#fff"/>
+    <path d="M1240 218H1752" class="line"/>
+  </g>
+  <text x="1272" y="221" class="panelTitle">02 / TELEFON KUMANDASI</text>
+  <text x="1272" y="269" class="body muted">Yalnızca iki giriş; oyuncunun gözü TV'de.</text>
+
+  <!-- phone illustration -->
+  <g transform="translate(1350 301)" filter="url(#softShadow)">
+    <rect x="0" y="0" width="300" height="456" rx="38" fill="#172b4d"/>
+    <rect x="11" y="13" width="278" height="430" rx="30" fill="#f7f9fb"/>
+    <rect x="112" y="21" width="76" height="8" rx="4" fill="#8191a6"/>
+    <rect x="24" y="48" width="252" height="56" rx="16" fill="#eaf1f8"/>
+    <circle cx="61" cy="76" r="21" fill="#3478d4"/>
+    <text x="61" y="82" text-anchor="middle" class="small white" font-weight="900">1 ●</text>
+    <text x="94" y="73" class="small" font-weight="800">OYUNCU 1</text>
+    <text x="94" y="91" class="tiny muted">BAĞLI · ÇANTA TAŞIYOR</text>
+    <rect x="24" y="118" width="252" height="171" rx="20" fill="#e8eef4" stroke="#cad6e0" stroke-width="2"/>
+    <circle cx="150" cy="202" r="53" fill="#fff" stroke="#bac8d4" stroke-width="3"/>
+    <circle cx="150" cy="202" r="27" fill="#d6e5f6" stroke="#3478d4" stroke-width="3"/>
+    <circle cx="171" cy="187" r="11" fill="#3478d4"/>
+    <path d="M150 202L171 187" stroke="#3478d4" stroke-width="4" stroke-linecap="round"/>
+    <text x="150" y="274" text-anchor="middle" class="tiny" font-weight="800">SOL BAŞPARMAK · HAREKET</text>
+    <rect x="24" y="302" width="252" height="119" rx="22" fill="#e2534e"/>
+    <path d="M78 363H116M116 363L101 348M116 363L101 378" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="170" y="358" text-anchor="middle" class="body white" font-weight="900">OMUZ</text>
+    <text x="170" y="381" text-anchor="middle" class="body white" font-weight="900">HAMLESİ</text>
+    <text x="150" y="463" text-anchor="middle" class="tiny muted">Cooldown dolunca tuş parlar</text>
+  </g>
+  <path d="M1284 481H1326" fill="none" stroke="#3478d4" stroke-width="3" marker-end="url(#arrowBlue)"/>
+  <text x="1272" y="463" class="tiny" font-weight="700">BAŞLANGIÇ NOKTALI</text>
+  <text x="1272" y="480" class="tiny" font-weight="700">360° JOYSTICK</text>
+  <path d="M1661 642H1710" fill="none" stroke="#e2534e" stroke-width="3" marker-end="url(#arrowRed)"/>
+  <text x="1668" y="621" class="tiny" font-weight="700">TEK DOKUNUŞ</text>
+  <text x="1668" y="638" class="tiny" font-weight="700">TEK HAMLE</text>
+  <rect x="1273" y="781" width="446" height="42" rx="13" fill="#fff6df"/>
+  <text x="1496" y="807" text-anchor="middle" class="small" font-weight="800">TELEFONA BAKMADAN OYNANIR</text>
+
+  <!-- moment storyboard -->
+  <g filter="url(#shadow)">
+    <rect x="48" y="884" width="1165" height="270" rx="24" class="card"/>
+    <rect x="1240" y="884" width="512" height="270" rx="24" class="card"/>
+  </g>
+  <text x="80" y="925" class="panelTitle">03 / DÖRT OKUNAKLI OYUN ANI</text>
+  <text x="1272" y="925" class="panelTitle">04 / TUR VE PUAN</text>
+  <path d="M80 942H1181M1272 942H1720" class="line"/>
+
+  <!-- storyboard moment 1 -->
+  <g transform="translate(80 966)">
+    <rect width="252" height="150" rx="16" fill="#eef4fa"/>
+    <path d="M18 105L125 57L230 106L124 137Z" fill="#d3e0e9" stroke="#879bad" stroke-width="2"/>
+    <g transform="translate(112 95) scale(.7)" style="color:#3478d4"><use href="#avatar"/></g>
+    <g transform="translate(154 79)" filter="url(#softShadow)">
+      <rect x="-16" y="-3" width="32" height="24" rx="4" fill="url(#case)" stroke="#702a35" stroke-width="2"/>
+      <path d="M-7 -3V-8Q0 -14 7 -8V-3" fill="none" stroke="#702a35" stroke-width="2"/>
+    </g>
+    <text x="126" y="25" text-anchor="middle" class="small" font-weight="900">1 · ÇANTAYI KAP</text>
+    <text x="126" y="143" text-anchor="middle" class="tiny muted">Kontrol, taşıma ve rota</text>
+  </g>
+  <path d="M339 1040H366" stroke="#3478d4" stroke-width="3" marker-end="url(#arrowBlue)"/>
+
+  <!-- storyboard moment 2 -->
+  <g transform="translate(376 966)">
+    <rect width="252" height="150" rx="16" fill="#fff1ef"/>
+    <path d="M18 105L125 57L230 106L124 137Z" fill="#d3e0e9" stroke="#879bad" stroke-width="2"/>
+    <g transform="translate(101 98) scale(.68)" style="color:#3478d4"><use href="#avatar"/></g>
+    <g transform="translate(159 96) scale(.68)" style="color:#e2534e"><use href="#avatar"/></g>
+    <path d="M135 82L147 86" stroke="#e2534e" stroke-width="5" marker-end="url(#arrowRed)"/>
+    <rect x="139" y="107" width="25" height="17" rx="3" fill="url(#case)" stroke="#702a35" stroke-width="2" transform="rotate(16 139 107)"/>
+    <text x="126" y="25" text-anchor="middle" class="small" font-weight="900">2 · OMUZ HAMLESİ</text>
+    <text x="126" y="143" text-anchor="middle" class="tiny muted">Temas çantayı düşürebilir</text>
+  </g>
+  <path d="M635 1040H662" stroke="#3478d4" stroke-width="3" marker-end="url(#arrowBlue)"/>
+
+  <!-- storyboard moment 3 -->
+  <g transform="translate(672 966)">
+    <rect width="252" height="150" rx="16" fill="#edf8f2"/>
+    <path d="M18 105L125 57L230 106L124 137Z" fill="#d3e0e9" stroke="#879bad" stroke-width="2"/>
+    <ellipse cx="144" cy="102" rx="43" ry="17" fill="#35a56f" opacity=".2" stroke="#35a56f" stroke-width="3" stroke-dasharray="6 4"/>
+    <g transform="translate(127 94) scale(.68)" style="color:#3478d4"><use href="#avatar"/></g>
+    <path d="M153 103A16 16 0 0 1 173 98" fill="none" stroke="#35a56f" stroke-width="4"/>
+    <text x="126" y="25" text-anchor="middle" class="small" font-weight="900">3 · ALANI KORU</text>
+    <text x="126" y="143" text-anchor="middle" class="tiny muted">1 sn kesintisiz kal</text>
+  </g>
+  <path d="M931 1040H958" stroke="#3478d4" stroke-width="3" marker-end="url(#arrowBlue)"/>
+
+  <!-- storyboard moment 4 -->
+  <g transform="translate(968 966)">
+    <rect width="213" height="150" rx="16" fill="#fff8e6"/>
+    <path d="M17 105L105 65L196 105L106 137Z" fill="#d3e0e9" stroke="#879bad" stroke-width="2"/>
+    <g transform="translate(103 95) scale(.65)" style="color:#f1bd45"><use href="#avatar"/></g>
+    <circle cx="156" cy="77" r="23" fill="url(#gold)" stroke="#bb8c26" stroke-width="3"/>
+    <path d="M146 77L153 84L167 68" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="106" y="25" text-anchor="middle" class="small" font-weight="900">4 · TESLİM ET</text>
+    <text x="106" y="143" text-anchor="middle" class="tiny muted">Skor ve yeni hedef</text>
+  </g>
+
+  <!-- score and explicit resolution -->
+  <g transform="translate(1273 964)">
+    <rect width="446" height="45" rx="13" fill="#f1f5f8"/>
+    <circle cx="25" cy="22" r="12" fill="#3478d4"/>
+    <text x="52" y="28" class="body" font-weight="700">Normal teslim</text>
+    <text x="412" y="28" text-anchor="end" class="body" font-weight="900">+1</text>
+    <rect y="54" width="446" height="45" rx="13" fill="#fff0ef"/>
+    <circle cx="25" cy="76" r="12" fill="#e2534e"/>
+    <text x="52" y="82" class="body" font-weight="700">Kritik çanta</text>
+    <text x="412" y="82" text-anchor="end" class="body" font-weight="900">+3</text>
+    <rect y="108" width="446" height="57" rx="13" fill="#fff5d8" stroke="#f1bd45" stroke-width="2"/>
+    <circle cx="25" cy="136" r="12" fill="#f1bd45"/>
+    <text x="52" y="130" class="small" font-weight="800">Son 15 sn: kritik 3 + bonus 2</text>
+    <text x="52" y="150" class="tiny muted">Toplam kesin değer; ek çarpan yok</text>
+    <text x="412" y="143" text-anchor="end" class="body" font-weight="900">5</text>
+  </g>
+
+  <!-- Footer guardrails -->
+  <rect x="48" y="1183" width="1704" height="150" rx="24" fill="url(#navy)" filter="url(#shadow)"/>
+  <text x="80" y="1224" class="panelTitle white">GÖRSEL VE OYNANIŞ KALİTE KAPISI</text>
+  <g transform="translate(80 1247)">
+    <circle cx="8" cy="8" r="6" fill="#35a56f"/><text x="24" y="13" class="small white">Gerçek 3B geometri ve kamera</text>
+    <circle cx="362" cy="8" r="6" fill="#35a56f"/><text x="378" y="13" class="small white">Karakterler sürekli görünür ve oynanır</text>
+    <circle cx="785" cy="8" r="6" fill="#35a56f"/><text x="801" y="13" class="small white">Yön + tek OMUZ HAMLESİ</text>
+    <circle cx="1123" cy="8" r="6" fill="#35a56f"/><text x="1139" y="13" class="small white">2–4 kişi, son ana kadar aktif</text>
+  </g>
+  <text x="80" y="1304" class="small" fill="#d2dfed">Aşama 1: mantık + sunucu + test + 50 bot maçı. Görsel 3B oyun kodu yalnızca kullanıcı onayından sonra.</text>
+</svg>
