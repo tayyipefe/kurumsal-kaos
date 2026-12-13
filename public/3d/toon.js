@@ -71,8 +71,12 @@ uniform float uMinPx;
 uniform vec2 uRes;
 attribute vec3 outlineNormal;
 void main() {
-  vec4 p0 = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  vec4 p1 = projectionMatrix * modelViewMatrix * vec4(position + outlineNormal * uThick, 1.0);
+  mat4 mv = modelViewMatrix;
+#ifdef USE_INSTANCING
+  mv = modelViewMatrix * instanceMatrix;
+#endif
+  vec4 p0 = projectionMatrix * mv * vec4(position, 1.0);
+  vec4 p1 = projectionMatrix * mv * vec4(position + outlineNormal * uThick, 1.0);
   vec2 d = (p1.xy / p1.w - p0.xy / p0.w) * uRes * 0.5;
   float len = length(d);
   vec2 dir = len > 1e-4 ? d / len : vec2(0.0);
@@ -141,6 +145,91 @@ export function addOutline(mesh, thick = 0.035, color = INK) {
   hull.raycast = () => {};
   mesh.add(hull);
   return hull;
+}
+
+/**
+ * Many copies of one mesh in one draw call per material, with their ink hull in one more.
+ * The hull shares the copies' matrices: write them with setMatrixAt and call sync() after.
+ * Copies move every frame, so neither is frustum-culled (they are always on screen anyway).
+ */
+export function instancedSolid(geometry, material, capacity, { outline = 0.035, castShadow = false, receiveShadow = true } = {}) {
+  const mesh = new THREE.InstancedMesh(geometry, material, capacity);
+  mesh.castShadow = castShadow;
+  mesh.receiveShadow = receiveShadow;
+  mesh.frustumCulled = false;
+  mesh.count = 0;
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  let hull = null;
+  if (outline) {
+    ensureOutlineNormals(geometry);
+    hull = new THREE.InstancedMesh(geometry, outlineMaterial(outline, INK), capacity);
+    hull.instanceMatrix = mesh.instanceMatrix;
+    hull.name = 'outline';
+    hull.userData.outline = true;
+    hull.frustumCulled = false;
+    hull.count = 0;
+    hull.raycast = () => {};
+    mesh.add(hull);
+  }
+  mesh.userData.sync = (count) => {
+    mesh.count = count;
+    if (hull) hull.count = count;
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+  return mesh;
+}
+
+/**
+ * Merges parts into one geometry with one draw group per material slot, so a whole set of
+ * parts draws with one call per material. parts: { geometry, matrix, slot, ink? }.
+ * Outline directions are worked out per part first (merging must not bend them), and
+ * scaled by part.ink so one hull can draw thinner lines on some parts (ink 0.75 = 75%).
+ */
+export function mergeParts(parts) {
+  const bySlot = [...parts].sort((a, b) => a.slot - b.slot);
+  const pos = [];
+  const nor = [];
+  const uv = [];
+  const out = [];
+  const index = [];
+  const groups = [];
+  const v = new THREE.Vector3();
+  const nm = new THREE.Matrix3();
+  for (const part of bySlot) {
+    const g = part.geometry;
+    ensureOutlineNormals(g);
+    nm.getNormalMatrix(part.matrix);
+    const base = pos.length / 3;
+    const P = g.attributes.position;
+    const N = g.attributes.normal;
+    const U = g.attributes.uv;
+    const O = g.attributes.outlineNormal;
+    const ink = part.ink === undefined ? 1 : part.ink;
+    for (let i = 0; i < P.count; i++) {
+      v.fromBufferAttribute(P, i).applyMatrix4(part.matrix);
+      pos.push(v.x, v.y, v.z);
+      v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();
+      nor.push(v.x, v.y, v.z);
+      v.fromBufferAttribute(O, i).applyMatrix3(nm).normalize().multiplyScalar(ink);
+      out.push(v.x, v.y, v.z);
+      if (U) uv.push(U.getX(i), U.getY(i));
+      else uv.push(0, 0);
+    }
+    const start = index.length;
+    if (g.index) for (let i = 0; i < g.index.count; i++) index.push(base + g.index.getX(i));
+    else for (let i = 0; i < P.count; i++) index.push(base + i);
+    const last = groups[groups.length - 1];
+    if (last && last.materialIndex === part.slot) last.count += index.length - start;
+    else groups.push({ start, count: index.length - start, materialIndex: part.slot });
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('outlineNormal', new THREE.Float32BufferAttribute(out, 3));
+  geo.setIndex(index);
+  for (const gr of groups) geo.addGroup(gr.start, gr.count, gr.materialIndex);
+  return geo;
 }
 
 /** Mesh with shadows and an outline in one call. */
