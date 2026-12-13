@@ -12,6 +12,7 @@ const GAMES = {
   butce: require('./games/butce'),
   muzayede: require('./games/muzayede'),
   asansor: require('./games/asansor'),
+  evrak: require('./games/evrak'), // phase 1: not in DEFAULT_SCHEDULE until the TV scene exists
   final: require('./games/final'),
 };
 
