@@ -133,6 +133,8 @@
         return `kahve:${v.roundNo}`;
       case 'asansor':
         return `asansor:${v.roundNo}`;
+      case 'evrak':
+        return `evrak:${v.roundNo}`;
       case 'butce':
         return `butce:${v.roundNo}:${v.sub}`;
       case 'muzayede':
@@ -586,6 +588,151 @@
       update,
       destroy() {
         clearInterval(timer);
+        document.removeEventListener('visibilitychange', onHide);
+        document.body.classList.remove('ctl-on');
+      },
+    };
+  };
+
+  // Evrak Kapışması (live, 3D on the TV): the same thumb controller as Asansör, its own
+  // copy so the two can change apart. Left half: a stick that starts where the thumb lands.
+  // Right half: one tap is one OMUZ HAMLESİ. The phone only shows big colors, the seat
+  // number and symbol, and whether this player has the case; the game is on the TV.
+  SCREENS.evrak = (v0) => {
+    const P = window.BrawlProtocol;
+    const R = 56; // px of thumb travel for full speed
+    const COOLDOWN_MS = 1000; // RULES.cooldown in public/logic/evrak-kapismasi.js
+    const color = (V.me.charId && COLOR[V.me.charId]) || '#2d7dd2';
+    add(`<div class="ctl ev-ctl" id="ctl" style="--c:${color}">
+        <div class="ctl-top"><span id="ctlBadge"></span><div class="who"><b id="ctlSym"></b><span id="ctlName"></span></div><div class="st" id="ctlSt"></div></div>
+        <div class="ctl-zones">
+          <div class="zone move"><span class="zl">SOL BAŞPARMAK<small>HAREKET</small></span></div>
+          <div class="zone hit ready" id="zHit"><span class="zl">OMUZ HAMLESİ<small>dokun</small></span></div>
+        </div>
+        <div class="ring" id="ring"><i id="knob"></i></div>
+      </div>`);
+    const ctl = $('ctl');
+    const ring = $('ring');
+    const knob = $('knob');
+    const zHit = $('zHit');
+    let cur = v0;
+    let seq = 0;
+    let hitCount = 0;
+    let stick = null; // { id, ox, oy }: the pointer that steers and where it landed
+    let sx = 0;
+    let sy = 0;
+    let coolTimer = null;
+    const hits = new Set();
+
+    const release = () => {
+      stick = null;
+      sx = 0;
+      sy = 0;
+      hits.clear();
+      ring.classList.remove('on');
+      zHit.classList.remove('on');
+    };
+    const steer = (e) => {
+      let dx = e.clientX - stick.ox;
+      let dy = e.clientY - stick.oy;
+      const d = Math.hypot(dx, dy);
+      if (d > R) {
+        stick.ox = e.clientX - (dx / d) * R;
+        stick.oy = e.clientY - (dy / d) * R;
+        dx = (dx / d) * R;
+        dy = (dy / d) * R;
+      }
+      sx = dx / R;
+      sy = -dy / R; // up the screen = forward
+      ring.style.transform = `translate(${stick.ox}px, ${stick.oy}px)`;
+      knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    };
+    // The button dims after a tap and lights up again once the move can be used again. The
+    // TV keeps the real cooldown; this is the same length, counted on the phone.
+    const cool = () => {
+      zHit.classList.remove('ready');
+      clearTimeout(coolTimer);
+      coolTimer = setTimeout(() => zHit.classList.add('ready'), COOLDOWN_MS);
+    };
+    const down = (e) => {
+      e.preventDefault();
+      if (e.clientX < innerWidth / 2) {
+        if (stick) return;
+        stick = { id: e.pointerId, ox: e.clientX, oy: e.clientY };
+        try {
+          ctl.setPointerCapture(e.pointerId);
+        } catch {
+          /* ignore */
+        }
+        ring.classList.add('on');
+        steer(e);
+      } else {
+        // A press is a counter step, so even a tap shorter than one frame is never lost.
+        hitCount = (hitCount + 1) & 255;
+        hits.add(e.pointerId);
+        zHit.classList.add('on');
+        if (zHit.classList.contains('ready')) cool();
+        vibrate(18);
+      }
+    };
+    const move = (e) => {
+      if (stick && e.pointerId === stick.id) steer(e);
+    };
+    const up = (e) => {
+      if (stick && e.pointerId === stick.id) {
+        stick = null;
+        sx = 0;
+        sy = 0;
+        ring.classList.remove('on');
+      }
+      if (hits.delete(e.pointerId) && !hits.size) zHit.classList.remove('on');
+    };
+    ctl.addEventListener('pointerdown', down);
+    ctl.addEventListener('pointermove', move);
+    ctl.addEventListener('pointerup', up);
+    ctl.addEventListener('pointercancel', up);
+    ctl.addEventListener('contextmenu', (e) => e.preventDefault());
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') release();
+    };
+    document.addEventListener('visibilitychange', onHide);
+
+    const sendFrame = () => {
+      if (!P || !ws || ws.readyState !== 1 || cur.sub === 'end') return;
+      if (ws.bufferedAmount > 2048) return; // a slow network: newer frames carry everything
+      seq = (seq + 1) & 0xffff;
+      ws.send(P.encodeInput({ seq, time: performance.now(), x: sx, y: sy, buttons: hits.size ? P.BTN_HIT : 0, hitCount }));
+    };
+    const timer = setInterval(sendFrame, 16);
+
+    const status = () => {
+      const linked = ws && ws.readyState === 1;
+      if (!linked) return 'BAĞLANTI YOK';
+      if (cur.sub === 'end') return 'BİTTİ';
+      if (cur.sub === 'ready') return 'BAĞLI · HAZIR OL';
+      return cur.carrying ? 'BAĞLI · ÇANTA TAŞIYOR' : 'BAĞLI';
+    };
+    const update = (v) => {
+      cur = v;
+      document.body.classList.add('ctl-on');
+      if (v.sub === 'end') release();
+      $('ctlBadge').innerHTML = v.number ? seatBadge(v.number, color) : '';
+      $('ctlSym').textContent = v.number ? `${v.number} ${v.symbol || ''}` : '';
+      $('ctlName').textContent = V.me.name;
+      $('ctlSt').textContent = status();
+      ctl.classList.toggle('carry', !!v.carrying && v.sub === 'fight');
+    };
+    update(v0);
+    const linkTimer = setInterval(() => {
+      const el = $('ctlSt');
+      if (el) el.textContent = status();
+    }, 500);
+    return {
+      update,
+      destroy() {
+        clearInterval(timer);
+        clearInterval(linkTimer);
+        clearTimeout(coolTimer);
         document.removeEventListener('visibilitychange', onHide);
         document.body.classList.remove('ctl-on');
       },

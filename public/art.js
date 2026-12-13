@@ -241,6 +241,12 @@
       `<path d="M31 19v38" ${S3}/><path d="M22 27v22M40 27v22" stroke="#fff" stroke-width="2" opacity=".7"/>` +
       '<rect x="23" y="10" width="16" height="6.5" rx="1.5" fill="#18213a"/><path d="M28 15l3-3.4 3 3.4z" fill="#ff5d5d"/>' +
       `<circle cx="58" cy="31" r="2.8" fill="#ffd23f" ${S3.replace('3"', '2"')}/><circle cx="58" cy="40" r="2.8" fill="#fff" ${S3.replace('3"', '2"')}/>`,
+    evrak:
+      `<rect x="22" y="9" width="20" height="10" rx="3" fill="none" ${S3}/>` +
+      `<rect x="7" y="17" width="50" height="38" rx="4" fill="#7a4a26" ${S3}/>` +
+      '<path d="M7.5 31h49" stroke="#18213a" stroke-width="3"/>' +
+      `<rect x="25" y="27" width="14" height="9" rx="1.5" fill="#ffc61a" ${S3.replace('3"', '2"')}/>` +
+      '<rect x="12" y="40" width="22" height="9" fill="#f6f7f9"/><path d="M14 43h18M14 46h12" stroke="#d3243a" stroke-width="1.6"/>',
     final:
       `<path d="M18 60L24 9M46 60L40 9" stroke="${INK}" stroke-width="7.5" stroke-linecap="round"/>` +
       '<path d="M18 60L24 9M46 60L40 9" stroke="#c48a55" stroke-width="3.8" stroke-linecap="round"/>' +

@@ -455,6 +455,25 @@ body.live3d #stage { padding: 0; }
 .l3-end .who { font-family: var(--display); font-size: 2.4rem; font-weight: 700; margin: 0.15rem 0 0.5rem; }
 .l3-end ol { text-align: left; margin: 0 auto; padding-left: 1.3rem; font-size: 0.95rem; line-height: 1.5; display: inline-block; }
 .l3-error { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 1rem 1.4rem; font-size: 1.3rem; max-width: 40rem; }
+/* Evrak Kapışması: small corner panels so the floor and every player stay in view. */
+.evrak-screen .ev-top { position: absolute; left: 1.1rem; top: 0.9rem; display: flex; align-items: center; gap: 0.7rem; padding: 0.4rem 0.8rem 0.4rem 0.5rem; transform: rotate(-1deg); }
+.evrak-screen .ev-name { font-size: 1.15rem; }
+.evrak-screen .ev-clock { font-family: var(--display); font-weight: 700; font-size: 2.1rem; line-height: 1; font-variant-numeric: tabular-nums; min-width: 4.6rem; text-align: right; }
+.evrak-screen .ev-clock.low { color: #c8102e; }
+.evrak-screen .ev-goal { position: absolute; right: 1.1rem; top: 0.9rem; padding: 0.45rem 0.85rem 0.5rem; min-width: 15rem; font-family: var(--display); font-weight: 700; font-size: 1.05rem; line-height: 1.35; border-left: 0.55rem solid var(--c, transparent); }
+.evrak-screen .ev-target b { color: #1f8f52; font-size: 1.35rem; }
+.evrak-screen .ev-next { font-size: 0.85rem; color: #b45f00; min-height: 0.2rem; }
+.evrak-screen .ev-goal.critical { box-shadow: 0 0.3rem 0 rgba(0, 0, 0, 0.35), 0 0 0 0.25rem #ffc61a; }
+.evrak-screen .ev-hold { margin-top: 0.3rem; font-size: 0.85rem; }
+.evrak-screen .ev-hold-bar { height: 0.55rem; margin-top: 0.25rem; border: 0.1rem solid var(--ink); border-radius: 0.3rem; background: #e4e9f0; overflow: hidden; }
+.evrak-screen .ev-hold-bar i { display: block; height: 100%; width: 0; background: #3fd17f; }
+.evrak-screen .l3-players .pc { grid-template-columns: auto 1fr auto; min-width: 13.5rem; }
+.evrak-screen .l3-players .badge { grid-row: span 2; }
+.evrak-screen .l3-players .ev-pts { font-style: normal; font-family: var(--display); font-weight: 700; font-size: 1.15rem; text-align: right; }
+.evrak-screen .l3-players span { grid-column: 2 / span 2; }
+.evrak-screen .l3-players .pc.carry { transform: translateY(-0.35rem); box-shadow: 0 0.3rem 0 rgba(0, 0, 0, 0.35), 0 0 0 0.25rem #ffc61a; }
+.evrak-screen .l3-players .pc.lost { opacity: 0.6; }
+.evrak-screen .l3-hint { white-space: normal; max-width: 46rem; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .l3-call .tape.on, .l3-end.on { animation-duration: 0.01s; } }
 
 /* ---------- final: a wide wooden ladder up to the director's chair ---------- */

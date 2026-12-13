@@ -687,6 +687,7 @@
     butce: buildButce,
     muzayede: buildMuzayede,
     asansor: () => buildLive('asansor'),
+    evrak: () => buildLive('evrak'),
     final: buildFinal,
   };
 

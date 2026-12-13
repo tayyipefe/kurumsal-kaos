@@ -1,5 +1,6 @@
 'use strict';
-// Mini-game: "Evrak Kapışması" (3D, phase 1: rules and server only, no scene yet).
+// Mini-game: "Evrak Kapışması" (3D: the scene is public/3d/evrak-scene.js, the TV screen
+// public/tv-evrak.js, the phone controller SCREENS.evrak in public/phone.js).
 // The TV runs the live match: the rules in public/logic/evrak-kapismasi.js, driven by the
 // phones' live input frames that room.onPhoneBinary relays. This side is the director's
 // part: it keeps the score from the lead TV's reports, checks them, and gives the ranking.
@@ -7,8 +8,6 @@
 // Only the lead TV (the first one connected) reports. If it goes away mid-match, the match
 // number goes up and the next TV starts a fresh match; points already delivered are kept.
 // Reports carry the match number, so a late report from an old match is ignored.
-//
-// Not in DEFAULT_SCHEDULE yet: the TV has no Evrak scene until phase 2.
 
 const { rankGroups } = require('../util');
 const { SHAPES, assignShapes } = require('./asansor');
@@ -83,6 +82,7 @@ class Evrak {
       case 'pick':
         if (this.sub !== 'fight' || !this.inMatch(id) || this.holder || !Number.isFinite(step)) return;
         this.holder = { id, since: step };
+        this.room.markDirty(); // the carrier's phone shows that it has the case
         break;
       case 'drop': {
         if (!this.holder || this.holder.id !== id || !Number.isFinite(step)) return;
@@ -90,12 +90,14 @@ class Evrak {
         this.release(step - 1);
         const by = msg.by === undefined || msg.by === null ? null : String(msg.by);
         if (by && by !== id && this.inMatch(by)) this.score.get(by).steals++;
+        this.room.markDirty();
         break;
       }
       case 'withdraw':
         // With 15 s left the normal case is taken back for the critical one; no points.
         if (!this.holder || this.holder.id !== id || !Number.isFinite(step)) return;
         this.release(step - 1);
+        this.room.markDirty();
         break;
       case 'deliver': {
         if (!this.holder || this.holder.id !== id || !Number.isFinite(step)) return;
@@ -196,6 +198,7 @@ class Evrak {
       symbol: seat ? seat.symbol : '',
       thing: seat ? seat.thing : '',
       points: s ? s.points : 0,
+      carrying: !!(this.holder && this.holder.id === p.id && this.sub === 'fight'),
     };
   }
 
